@@ -34,7 +34,8 @@ Restart the Node server after the build. Open http://127.0.0.1:3000/client/.
 - SQLite persistence and live workspace updates.
 - Browser voice and video calls, camera and microphone controls, and screen sharing through WebRTC.
 - Flutter messaging and call screens using the same signaling service.
-- A workspace inbox, theme marketplace and declarative command bots in both clients.\n- Mobile advanced tools for moments, events, Drive uploads, mini apps, gaming, automation, assistant summaries, and portable NEXUS DNA configuration.
+- A workspace inbox, theme marketplace and declarative command bots in both clients.
+- Mobile advanced tools for moments, events, Drive uploads, mini apps, gaming, automation, assistant summaries, and portable NEXUS DNA configuration.
 - Saved messages and a searchable participant directory with favorites.
 - A local music bot with an audio queue, playback controls and /music commands.
 - A shared music queue for audio attachments, with synchronized listening in the browser and Flutter clients.
@@ -82,3 +83,4 @@ The browser-only workspace from the first milestone is preserved as a downloadab
 ## Advanced development increment
 
 See [Advanced expansion](docs/ADVANCED.md) for the browser features, limitations, configuration and release checklist. This development increment is not production-ready. See [GitHub collaboration guide](docs/GITHUB_COLLABORATION.md) for setup and contribution steps.
+
