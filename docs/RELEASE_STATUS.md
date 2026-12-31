@@ -18,8 +18,8 @@
 ## Checks run for this update
 
 - Node.js `v24.24.0`: **47 tests passed** using `node --test tests/*.test.js`, including authentication, rate-limit and branded source-distribution checks.
-- Flutter widget tests: **7 passed** using the local Flutter tool snapshot with `--no-pub`.
-- Full `flutter analyze`: **no issues found** with Flutter 3.47.0 / Dart 3.13.0.
+- Flutter `3.47.0` widget tests: **7 passed** using the local Flutter tool snapshot with `--no-pub`.
+- Full `flutter analyze`: **no issues found** with Flutter 3.47.0 / Dart 3.13.0. CI now pins this tested Flutter version rather than tracking the changing stable channel.
 - Flutter web release-mode build completed with `--base-href /client/`; the Node server returned the app shell, bootstrap script and compiled Dart bundle successfully at `/client/`.
 - Android debug APK built locally with Flutter 3.47.0 and JDK 21. `apksigner verify` passed (v2 scheme). This is a debug-signed sideload build, not a store release. It is ignored by Git and remains local; CI is configured to upload APK and web artifacts for 14 days after each successful run.
 - The local Android configuration points to a complete official Flutter clone on D and a portable JDK 21. The debug APK rebuilt successfully after these paths were corrected.
