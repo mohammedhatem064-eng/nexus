@@ -4,15 +4,24 @@ import 'dart:io';
 
 import 'transport_base.dart';
 
-WorkspaceTransport createTransport(String url) => NativeTransport(url);
+WorkspaceTransport createTransport(
+  String url, {
+  String? username,
+  String? password,
+}) => NativeTransport(url, username: username, password: password);
 
 class NativeTransport implements WorkspaceTransport {
   final String base;
+  final String? authorization;
   final HttpClient client = HttpClient();
   Timer? retry;
   StreamSubscription<String>? stream;
   bool closed = false;
-  NativeTransport(String url) : base = url.replaceFirst(RegExp(r'/$'), '');
+  NativeTransport(String url, {String? username, String? password})
+    : base = url.replaceFirst(RegExp(r'/$'), ''),
+      authorization = username == null || username.isEmpty || password == null
+          ? null
+          : 'Basic ${base64Encode(utf8.encode('$username:$password'))}';
 
   Future<Map<String, dynamic>> request(
     String path, [
@@ -22,11 +31,17 @@ class NativeTransport implements WorkspaceTransport {
     final req = body == null
         ? await client.getUrl(uri)
         : await client.postUrl(uri);
+    if (authorization != null)
+      req.headers.set(HttpHeaders.authorizationHeader, authorization!);
     if (body != null) {
       req.headers.contentType = ContentType.json;
       req.write(jsonEncode(body));
     }
     final response = await req.close();
+    if (response.statusCode == 401)
+      throw Exception(
+        'Authentication failed. Check the server credentials in Settings.',
+      );
     final result =
         jsonDecode(await utf8.decoder.bind(response).join())
             as Map<String, dynamic>;
@@ -60,7 +75,11 @@ class NativeTransport implements WorkspaceTransport {
         '$base/api/call-events',
       ).replace(queryParameters: {'peer': peer}),
     );
+    if (authorization != null)
+      req.headers.set(HttpHeaders.authorizationHeader, authorization!);
     final response = await req.close();
+    if (response.statusCode >= 400)
+      throw Exception('Call connection failed (${response.statusCode}).');
     await for (final line
         in response.transform(utf8.decoder).transform(const LineSplitter())) {
       if (line.startsWith('data: '))
@@ -75,6 +94,8 @@ class NativeTransport implements WorkspaceTransport {
       if (closed) return;
       try {
         final req = await client.getUrl(Uri.parse('$base/api/events'));
+        if (authorization != null)
+          req.headers.set(HttpHeaders.authorizationHeader, authorization!);
         final response = await req.close();
         if (closed) return;
         stream = response

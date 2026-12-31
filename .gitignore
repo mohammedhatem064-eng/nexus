@@ -1,5 +1,7 @@
 data/
 work/
+.env
+.env.*
 node_modules/
 apps/client/android/local.properties
 apps/client/build/

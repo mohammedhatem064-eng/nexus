@@ -4,4 +4,8 @@ import 'transport_stub.dart'
     if (dart.library.html) 'transport_web.dart'
     as platform;
 
-WorkspaceTransport createTransport(String url) => platform.createTransport(url);
+WorkspaceTransport createTransport(
+  String url, {
+  String? username,
+  String? password,
+}) => platform.createTransport(url, username: username, password: password);

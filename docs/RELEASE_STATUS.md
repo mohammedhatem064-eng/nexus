@@ -10,21 +10,24 @@
 - Local extractive summaries, optional Ollama-backed assistant/translation flows, portable `nexus.config` validation/import/export/rollback, floating panels and workspace presets.
 - Local creator profiles and reviews for existing themes and bots, local operations metrics and SQLite backup verification.
 - Theme and declarative command-bot marketplace, music queue, branding tools, source-distribution generator, Docker Compose definition, desktop launcher and CI workflow.
+- Shared HTTP Basic authentication for all API routes in configured mode, a fail-closed check for unauthenticated non-loopback binds, and baseline HTTP security headers.
+- Scheduled CodeQL analysis, pull request dependency review and Dependabot updates for GitHub Actions and npm metadata.
 
 “Implemented” means the source path exists. It does not imply production service integrations, identity enforcement, device validation or feature parity across clients. See [Advanced expansion](ADVANCED.md) for per-system status.
 
 ## Checks run for this update
 
-- Node.js `v24.24.0`: **42 tests passed** using `node --test tests/*.test.js`.
+- Node.js `v24.24.0`: **45 tests passed** using `node --test tests/*.test.js`, including authentication checks.
 - Flutter widget tests: **7 passed** using the local Flutter tool snapshot with `--no-pub`.
 - Dart analysis of `lib/main.dart`, `lib/advanced_panel.dart` and `test/workspace_test.dart`: **no issues found**.
 - Full `flutter analyze` could not run with this local SDK checkout: its `dev/` directory is missing. The GitHub Actions workflow uses a hosted stable Flutter SDK and runs the full analysis, widget tests and web build.
 - A local `app-debug.apk` file exists in the ignored build directory, but it was not produced or validated in this update. It is a debug artifact, not a signed release. No APK, desktop binary or generated web build is published in the GitHub repository.
 - Physical microphone, camera, screen-share and multi-device call sessions remain unverified. Docker execution and native iOS, macOS and Linux builds remain unverified.
+- The new CodeQL and dependency-review workflows are configured but have not yet run on GitHub.
 
 ## Not implemented or externally blocked
 
-- Authenticated accounts, account recovery, contacts, private conversations and membership enforcement.
+- Individual authenticated accounts, account recovery, contacts, private conversations, roles and membership enforcement. Remote mode currently has one shared operator credential only.
 - Community administration and moderation workflows.
 - External communication-service connectors and discovery of third-party Discord bots.
 - Federation, cross-server messaging and server discovery.
@@ -40,7 +43,7 @@ These items are not represented as finished features. Several require identity, 
 
 **Source collaboration:** ready. The public repository contains the source, docs and CI workflow; local databases, SDK paths and generated artifacts are excluded.
 
-**Production deployment:** not ready. The shared workspace has no authenticated identity or private membership enforcement. Do not deploy it as a public service. Calls also have no relay service.
+**Production deployment:** not ready. Shared Basic Auth protects configured API access, but the workspace has no individual identity or private membership enforcement. Remote use needs HTTPS and network isolation. Calls also have no relay service.
 
 **Mobile/desktop distribution:** not ready as a release. Only the source project is published; the local APK is a debug build artifact and device/native release validation is incomplete.
 

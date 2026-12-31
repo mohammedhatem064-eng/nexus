@@ -19,7 +19,7 @@ Development increment 0.6.0-dev. The existing workspace remains the base. The br
 | Federation | Planned | No cross-server messaging or discovery is active. |
 | NEXUS DNA | Partial | Versioned JSON validation, legacy branding migration, import, export and revision rollback. Branding, theme, module visibility and workspace OS flag are applied. Plugin, integration and endpoint fields are portable metadata only. |
 | Operations | Partial | Local request timing, process metrics, daily SQLite backups and backup verification. Release updating, release rollback, distributed observability and crash reporting remain planned. |
-| Additional requested controls | Not implemented | Identity, access, abuse-prevention and security-check systems are not provided by this increment. |
+| Additional requested controls | Partial | Remote binds require shared Basic Auth credentials, responses include baseline security headers, and CodeQL plus pull request dependency review are configured in GitHub Actions. Per-person identity, roles, membership enforcement and abuse controls remain missing. Hosted security workflows have not yet run for this change. |
 
 ## Architecture
 
@@ -27,11 +27,11 @@ The browser loads `web/advanced-ui.js` and shares validation and search function
 
 The server uses `src/operations.js` for process-local metrics and SQLite online backups. Once per UTC day the scheduler creates a backup beside the database in its backups directory. It checks the copied database and workspace revision before publishing the file. Manual backups can also be created from Operations. Backups are retained until the operator manages them. Failed copies may leave a `.pending` file.
 
-The current implementation stores advanced state as one JSON document. It is intended for small local workspaces, not a scalable multi-tenant service. Display names and layouts are shared or self-selected. There is no authenticated user identity. Do not treat the local build as ready for public deployment.
+The current implementation stores advanced state as one JSON document. It is intended for small local workspaces, not a scalable multi-tenant service. Display names and layouts are shared or self-selected. Remote mode uses a single shared operator credential, not an authenticated user identity. Do not treat the local build as ready for public deployment.
 
 ## Verification status
 
-The latest recorded checks are 42 passing Node tests, 7 passing Flutter widget tests and a clean targeted Dart analysis of the app and its widget test. Full local `flutter analyze` is blocked by the incomplete local Flutter SDK checkout. CI installs a hosted stable Flutter SDK and runs analysis, widget tests and a web build. See [Release status](RELEASE_STATUS.md) for limitations.
+The latest recorded checks are 45 passing Node tests, 7 passing Flutter widget tests and a clean targeted Dart analysis of the app and transport sources. Full local `flutter analyze` is blocked by the incomplete local Flutter SDK checkout. CI installs a hosted stable Flutter SDK and runs analysis, widget tests and a web build. See [Release status](RELEASE_STATUS.md) for limitations.
 
 - [x] Existing Node tests and advanced configuration, search, persistence, summary and backup tests.
 - [x] Flutter widget coverage for the mobile advanced panel and combined inbox search/filter behavior.

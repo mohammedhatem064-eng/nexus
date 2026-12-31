@@ -5,5 +5,8 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - nexus-data:/app/data
+    environment:
+      NEXUS_AUTH_USER: ${NEXUS_AUTH_USER:?Set NEXUS_AUTH_USER before starting NEXUS}
+      NEXUS_AUTH_PASSWORD: ${NEXUS_AUTH_PASSWORD:?Set NEXUS_AUTH_PASSWORD to at least 16 characters}
 volumes:
   nexus-data:

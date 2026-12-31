@@ -10,6 +10,8 @@ Install Node.js 22.16 or newer. From this directory run
 
 Open http://127.0.0.1:3000. The database is stored at data/nexus.sqlite. Use PORT and NEXUS_DATABASE to select a different port or database file.
 
+The default listener is local-only. Binding to a network interface requires `NEXUS_AUTH_USER` and `NEXUS_AUTH_PASSWORD` (at least 16 characters); all routes then require HTTP Basic authentication. Put the server behind an HTTPS reverse proxy before allowing remote access. This is one shared operator credential, not per-person accounts or community permissions. Do not expose the container port directly to the public internet.
+
 This source repository does not include generated web or native build artifacts. Build the Flutter web client using the instructions below before opening `/client/`.
 
 ## Flutter client
@@ -68,15 +70,17 @@ The destination must be new and its parent must exist. The generated copy includ
 
 ## Local container
 
-With Docker Compose installed run
+With Docker Compose installed, set a username and a password of at least 16 characters in your shell, then run:
 
+    $env:NEXUS_AUTH_USER = 'operator'
+    $env:NEXUS_AUTH_PASSWORD = 'use-a-long-random-secret-here'
     docker compose up --build
 
-Open http://127.0.0.1:3000. The named volume retains the database. Container execution remains unverified in this environment.
+Open http://127.0.0.1:3000 and enter those credentials at the browser prompt. The named volume retains the database. Container execution remains unverified in this environment. Remote access also requires HTTPS termination and network isolation for the container port.
 
 ## Project status
 
-This is an evaluation build. It has no authenticated accounts or private membership enforcement. Display names are self-selected and all clients share the workspace. Calls use peer-to-peer connectivity without a relay service. The public repository is for source collaboration; deploy only in a controlled environment until access control is implemented.
+This is an evaluation build. Remote API access now requires one shared Basic Auth credential, but it has no per-person accounts or private membership enforcement. Display names are self-selected and all clients share the workspace. Calls use peer-to-peer connectivity without a relay service. The public repository is for source collaboration; deploy only in a controlled environment.
 
 The browser-only workspace from the first milestone is preserved as a downloadable JSON backup in Settings when upgrading. It is not automatically merged into the shared database.
 

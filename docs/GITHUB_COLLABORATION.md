@@ -30,4 +30,4 @@ Keep changes incremental. Read `docs/ARCHITECTURE.md`, `docs/ADVANCED.md` and `C
 
 ## Publication scope
 
-This repository contains project source, documentation and CI workflows. Local runtime data, generated build directories, SDK configuration and machine-specific files are excluded. See `docs/RELEASE_STATUS.md` for verified checks and known limitations. The evaluation app has no authenticated accounts or private membership enforcement; it is not ready to expose as a public service.
+This repository contains project source, documentation and CI workflows. Local runtime data, generated build directories, SDK configuration and machine-specific files are excluded. See `docs/RELEASE_STATUS.md` for verified checks and known limitations. Remote API access can use one shared Basic Auth credential, but the evaluation app has no individual accounts or private membership enforcement; it is not ready to expose as a public service.

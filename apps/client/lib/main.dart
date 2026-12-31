@@ -35,6 +35,7 @@ class _NexusAppState extends State<NexusApp> {
   late WorkspaceTransport transport;
   late BuildContext uiContext;
   String endpoint = defaultEndpoint();
+  String serverUser = '', serverPassword = '';
   String actor =
       '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
   String name = 'Guest';
@@ -77,7 +78,13 @@ class _NexusAppState extends State<NexusApp> {
   }
 
   void connect() {
-    transport = (widget.transportFactory ?? createTransport)(endpoint);
+    transport = widget.transportFactory != null
+        ? widget.transportFactory!(endpoint)
+        : createTransport(
+            endpoint,
+            username: serverUser,
+            password: serverPassword,
+          );
     final current = transport;
     transport.listen(
       () {
@@ -299,6 +306,8 @@ class _NexusAppState extends State<NexusApp> {
   Future<void> settings() async {
     final url = TextEditingController(text: endpoint);
     final display = TextEditingController(text: name);
+    final username = TextEditingController(text: serverUser);
+    final password = TextEditingController(text: serverPassword);
     bool nextLight = light, nextArabic = arabic;
     final result = await showDialog<bool>(
       context: uiContext,
@@ -313,6 +322,24 @@ class _NexusAppState extends State<NexusApp> {
                   controller: url,
                   decoration: InputDecoration(
                     labelText: tr('Server URL', 'عنوان الخادم'),
+                  ),
+                ),
+                TextField(
+                  controller: username,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: tr(
+                      'Server account (optional)',
+                      'حساب الخادم (اختياري)',
+                    ),
+                  ),
+                ),
+                TextField(
+                  controller: password,
+                  obscureText: true,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: tr('Server password', 'كلمة مرور الخادم'),
                   ),
                 ),
                 TextField(
@@ -350,8 +377,12 @@ class _NexusAppState extends State<NexusApp> {
     );
     final nextUrl = url.text.trim().replaceFirst(RegExp(r'/$'), '');
     final nextName = display.text.trim();
+    final nextUser = username.text.trim();
+    final nextPassword = password.text;
     url.dispose();
     display.dispose();
+    username.dispose();
+    password.dispose();
     if (result != true || !mounted) return;
     final uri = Uri.tryParse(nextUrl);
     if (uri == null ||
@@ -360,12 +391,26 @@ class _NexusAppState extends State<NexusApp> {
       notice('Enter a valid server URL.');
       return;
     }
+    if ((nextUser.isEmpty) != nextPassword.isEmpty) {
+      notice('Enter both server account and password, or leave both empty.');
+      return;
+    }
+    if (nextUser.isNotEmpty &&
+        uri.scheme != 'https' &&
+        !['localhost', '127.0.0.1', '::1'].contains(uri.host)) {
+      notice('Use HTTPS when sending server credentials over a network.');
+      return;
+    }
+    final credentialsChanged =
+        serverUser != nextUser || serverPassword != nextPassword;
     setState(() {
       light = nextLight;
       arabic = nextArabic;
       name = nextName.isEmpty ? name : nextName;
+      serverUser = nextUser;
+      serverPassword = nextPassword;
     });
-    if (endpoint != nextUrl) {
+    if (endpoint != nextUrl || credentialsChanged) {
       transport.close();
       setState(() {
         endpoint = nextUrl;

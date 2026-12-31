@@ -8,6 +8,7 @@ import { createOperations } from './operations.js';
 import { createLocalAI } from './local-ai.js';
 import { createCallRooms } from './calls.js';
 import { searchWorkspace } from '../web/advanced-core.js';
+import { assertSafeBinding, isAuthorized, setSecurityHeaders, validateAuth } from './security.js';
 
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -49,12 +50,22 @@ function indexClientFiles() {
   }
   visit(clientRoot,'/client');return result;
 }
-export function createAppServer({ database = ':memory:' } = {}) {
+export function createAppServer({ database = ':memory:', auth = null } = {}) {
+  auth = validateAuth(auth);
   const store = createStore(database), listeners = new Set(), calls=createCallRooms();
   const operations=createOperations(store.db,database), ai=createLocalAI();
   const clientFiles=indexClientFiles();
   const server = createServer(async (req, res) => {
+    setSecurityHeaders(res);
     operations.observe(res);
+    if (auth && !isAuthorized(req.headers.authorization, auth)) {
+      res.writeHead(401, {
+        'Content-Type':'application/json',
+        'Cache-Control':'no-store',
+        'WWW-Authenticate':'Basic realm="NEXUS", charset="UTF-8"',
+      }).end(JSON.stringify({ error:'Authentication required.' }));
+      return;
+    }
     const aiPath=(req.url || '/').split('?')[0];
     if(aiPath==='/api/assistant/models' && req.method==='GET') {
       try {res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({models:await ai.models()}));}
@@ -190,6 +201,11 @@ export function createAppServer({ database = ':memory:' } = {}) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.env.PORT || 3000);
   const database = resolve(process.env.NEXUS_DATABASE || 'data/nexus.sqlite');
+  const host = process.env.HOST || '127.0.0.1';
+  const auth = process.env.NEXUS_AUTH_USER || process.env.NEXUS_AUTH_PASSWORD
+    ? { user:process.env.NEXUS_AUTH_USER, password:process.env.NEXUS_AUTH_PASSWORD }
+    : null;
+  assertSafeBinding(host, validateAuth(auth));
   mkdirSync(dirname(database), { recursive:true });
-  createAppServer({ database }).listen(port, process.env.HOST || '127.0.0.1', () => console.log(`NEXUS: http://127.0.0.1:${port}`));
+  createAppServer({ database, auth }).listen(port, host, () => console.log(`NEXUS: listening on ${host}:${port}`));
 }

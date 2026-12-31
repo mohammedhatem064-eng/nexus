@@ -5,12 +5,21 @@ import 'dart:async';
 
 import 'transport_base.dart';
 
-WorkspaceTransport createTransport(String url) => BrowserTransport(url);
+WorkspaceTransport createTransport(
+  String url, {
+  String? username,
+  String? password,
+}) => BrowserTransport(url, username: username, password: password);
 
 class BrowserTransport implements WorkspaceTransport {
   final String base;
+  final String? authorization;
   html.EventSource? events;
-  BrowserTransport(String url) : base = url.replaceFirst(RegExp(r'/$'), '');
+  BrowserTransport(String url, {String? username, String? password})
+    : base = url.replaceFirst(RegExp(r'/$'), ''),
+      authorization = username == null || username.isEmpty || password == null
+          ? null
+          : 'Basic ${base64Encode(utf8.encode('$username:$password'))}';
   Future<Map<String, dynamic>> request(
     String path, [
     Map<String, dynamic>? body,
@@ -18,9 +27,10 @@ class BrowserTransport implements WorkspaceTransport {
     final response = await html.HttpRequest.request(
       '$base$path',
       method: body == null ? 'GET' : 'POST',
-      requestHeaders: body == null
-          ? null
-          : {'Content-Type': 'application/json'},
+      requestHeaders: {
+        if (body != null) 'Content-Type': 'application/json',
+        if (authorization != null) 'Authorization': authorization!,
+      },
       sendData: body == null ? null : jsonEncode(body),
     );
     return jsonDecode(response.responseText ?? '{}') as Map<String, dynamic>;
