@@ -27,7 +27,7 @@
 - Gradle reports that `flutter_webrtc` still applies the legacy Kotlin Gradle Plugin. The debug build succeeds today, but the plugin needs a compatible release before a future Flutter upgrade.
 - Physical microphone, camera, screen-share and multi-device call sessions remain unverified. Docker execution and native iOS, macOS and Linux builds remain unverified.
 - Docker Compose validation could not run because Docker is not installed in this environment.
-- CodeQL and dependency-review workflows are configured; their latest hosted results have not been checked in this session.
+- GitHub Actions on commit `c327b03`: Verify completed successfully and uploaded `nexus-web-build` and `nexus-android-debug-apk`; both artifacts expire after 14 days. Security checks completed successfully; dependency review was skipped because this was a push, not a pull request.
 
 ## Not implemented or externally blocked
 
