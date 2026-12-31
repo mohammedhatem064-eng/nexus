@@ -1,0 +1,84 @@
+# NEXUS
+
+NEXUS is a modular communication platform with a shared Node.js workspace, a browser client and Flutter projects for Android, iOS, Windows, Linux and macOS.
+
+## Start the workspace
+
+Install Node.js 22.16 or newer. From this directory run
+
+    node src/server.js
+
+Open http://127.0.0.1:3000. The database is stored at data/nexus.sqlite. Use PORT and NEXUS_DATABASE to select a different port or database file.
+
+The evaluation archive includes a prebuilt Flutter web client at http://127.0.0.1:3000/client/. Source-only copies can build it using the instructions below.
+
+## Flutter client
+
+Install Flutter and the toolchain for your target platform. From apps/client run
+
+    flutter pub get
+    flutter run
+
+The Android emulator defaults to http://10.0.2.2:3000. Other native clients default to http://127.0.0.1:3000. The server URL can be changed in Settings. A physical device needs a reachable server address.
+
+To build the Flutter web client for the same workspace server run
+
+    flutter build web --base-href /client/
+
+Restart the Node server after the build. Open http://127.0.0.1:3000/client/.
+
+## Current features
+
+- Shared communities, text channels, messages, replies, reactions, pins and search.
+- File attachments up to 5 MB in the browser and Flutter clients, with supported browser media previews.
+- SQLite persistence and live workspace updates.
+- Browser voice and video calls, camera and microphone controls, and screen sharing through WebRTC.
+- Flutter messaging and call screens using the same signaling service.
+- A workspace inbox, theme marketplace and declarative command bots in both clients.\n- Mobile advanced tools for moments, events, Drive uploads, mini apps, gaming, automation, assistant summaries, and portable NEXUS DNA configuration.
+- Saved messages and a searchable participant directory with favorites.
+- A local music bot with an audio queue, playback controls and /music commands.
+- A shared music queue for audio attachments, with synchronized listening in the browser and Flutter clients.
+- A built-in workspace assistant responds to /assistant help, /assistant channels and /assistant music.
+- An illustrated workspace background and installable web manifest.
+- Browser saves and favorites persist in that browser. Flutter saves and favorites last for the current session.
+- Theme and bot editors with JSON import and export.
+- Branding preferences and a source distribution generator. The Flutter client also includes a developer studio and notification view.
+- English and partial Arabic interface support.
+
+## Verification
+
+    npm test
+
+For Flutter run
+
+    cd apps/client
+    flutter test
+    flutter analyze
+
+See docs/RELEASE_STATUS.md for verified results and outstanding requirements.
+
+## Branded source distribution
+
+Export the branding configuration from My NEXUS Build, then run
+
+    node scripts/build.js path/to/nexus-config.json path/to/new-directory
+
+The destination must be new and its parent must exist. The generated copy includes the Flutter project.
+
+## Local container
+
+With Docker Compose installed run
+
+    docker compose up --build
+
+Open http://127.0.0.1:3000. The named volume retains the database. Container execution remains unverified in this environment.
+
+## Project status
+
+This is an evaluation build. It has no authenticated accounts or private membership enforcement. Display names are self-selected and all clients share the workspace. Calls use peer-to-peer connectivity without a relay service. The public repository is for source collaboration; deploy only in a controlled environment until access control is implemented.
+
+The browser-only workspace from the first milestone is preserved as a downloadable JSON backup in Settings when upgrading. It is not automatically merged into the shared database.
+
+## Advanced development increment
+
+See [Advanced expansion](docs/ADVANCED.md) for the browser features, limitations, configuration and release checklist. This development increment is not production-ready. See [GitHub collaboration guide](docs/GITHUB_COLLABORATION.md) for setup and contribution steps.

@@ -1,0 +1,9 @@
+services:
+  nexus:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - nexus-data:/app/data
+volumes:
+  nexus-data:

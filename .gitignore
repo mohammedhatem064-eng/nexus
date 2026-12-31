@@ -1,0 +1,8 @@
+data/
+work/
+node_modules/
+apps/client/android/local.properties
+apps/client/build/
+apps/client/.dart_tool/
+apps/client/.flutter-plugins
+apps/client/.flutter-plugins-dependencies

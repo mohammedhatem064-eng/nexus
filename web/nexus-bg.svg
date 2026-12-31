@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1"><stop stop-color="#101624"/><stop offset=".55" stop-color="#18243a"/><stop offset="1" stop-color="#251c41"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#7868d9" stop-opacity=".42"/><stop offset="1" stop-color="#7868d9" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ridge" x2=".9" y2="1"><stop stop-color="#356a86" stop-opacity=".6"/><stop offset=".55" stop-color="#514983" stop-opacity=".55"/><stop offset="1" stop-color="#25223d" stop-opacity=".8"/></linearGradient>
+    <pattern id="stars" width="173" height="137" patternUnits="userSpaceOnUse">
+      <circle cx="22" cy="18" r="1.1" fill="#c8d9fa" opacity=".55"/><circle cx="109" cy="47" r=".7" fill="#d0cafa" opacity=".6"/>
+      <circle cx="68" cy="106" r="1" fill="#a6c4ed" opacity=".4"/><circle cx="153" cy="92" r=".6" fill="#fff" opacity=".5"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1440v900H0z"/>
+  <ellipse cx="1040" cy="135" rx="620" ry="400" fill="url(#glow)"/>
+  <path fill="url(#stars)" d="M0 0h1440v900H0z"/>
+  <path d="M0 670C180 565 290 740 505 608S785 540 976 620s288-128 464-134v414H0z" fill="url(#ridge)"/>
+  <g fill="none" stroke="#9f9df2" stroke-opacity=".2" stroke-width="1.2">
+    <path d="M0 706c190-108 294 65 512-65s290-66 478 9 290-124 450-135"/>
+    <path d="M0 726c190-108 294 65 512-65s290-66 478 9 290-124 450-135"/>
+    <path d="M0 746c190-108 294 65 512-65s290-66 478 9 290-124 450-135"/>
+    <path d="M0 766c190-108 294 65 512-65s290-66 478 9 290-124 450-135"/>
+    <path d="M0 786c190-108 294 65 512-65s290-66 478 9 290-124 450-135"/>
+  </g>
+  <path d="M0 815c240-97 360 68 604-30s410 10 584-48 207-34 252-37v200H0z" fill="#111827" opacity=".68"/>
+</svg>
