@@ -36,7 +36,8 @@
 - General JavaScript/TypeScript plugin SDK, executable plugin runtime, plugin-to-plugin APIs and plugin compatibility test service.
 - Payment processing, paid listings, subscriptions and creator revenue management.
 - Consent-based meeting transcription and summaries.
-- Full Flutter parity for the newer browser tools, production native release builds and device testing.
+- Production native release signing and device testing. Store bundle identifiers still use `com.example` template values and need owner-approved unique IDs and signing accounts before store submission.
+- Full Flutter parity for the newer browser tools.
 - Call relay infrastructure, complete Arabic translation, production deployment, release rollback and production readiness review.
 
 These items are not represented as finished features. Several require identity, abuse controls, external provider accounts or infrastructure that this local evaluation project does not have.

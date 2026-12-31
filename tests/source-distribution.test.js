@@ -31,6 +31,9 @@ test('branded source distributions contain server security code and security wor
     }
     const server = await readFile(join(destination, 'src/server.js'), 'utf8');
     assert.match(server, /from '\.\/security\.js'/);
+    const manifest = JSON.parse(await readFile(join(destination, 'apps/client/web/manifest.json'), 'utf8'));
+    assert.equal(manifest.name, 'NEXUS Workspace');
+    assert.equal(manifest.short_name, 'NEXUS');
   } finally {
     await rm(directory, { recursive:true, force:true });
   }
