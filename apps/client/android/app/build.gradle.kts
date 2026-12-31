@@ -4,6 +4,21 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseSigningValues = mapOf(
+    "storeFile" to (providers.gradleProperty("NEXUS_ANDROID_KEYSTORE_PATH").orNull ?: System.getenv("NEXUS_ANDROID_KEYSTORE_PATH")),
+    "storePassword" to (providers.gradleProperty("NEXUS_ANDROID_KEYSTORE_PASSWORD").orNull ?: System.getenv("NEXUS_ANDROID_KEYSTORE_PASSWORD")),
+    "keyAlias" to (providers.gradleProperty("NEXUS_ANDROID_KEY_ALIAS").orNull ?: System.getenv("NEXUS_ANDROID_KEY_ALIAS")),
+    "keyPassword" to (providers.gradleProperty("NEXUS_ANDROID_KEY_PASSWORD").orNull ?: System.getenv("NEXUS_ANDROID_KEY_PASSWORD")),
+)
+val releaseSigningConfigured = releaseSigningValues.values.all { !it.isNullOrBlank() }
+val configuredApplicationId = providers.gradleProperty("NEXUS_ANDROID_APPLICATION_ID").orNull
+    ?: System.getenv("NEXUS_ANDROID_APPLICATION_ID")
+val androidApplicationId = configuredApplicationId?.trim()?.takeIf { it.isNotEmpty() }
+    ?: "com.example.nexus_client"
+if (releaseSigningValues.values.any { !it.isNullOrBlank() } && !releaseSigningConfigured) {
+    throw GradleException("Set all NEXUS_ANDROID_KEYSTORE_PATH, NEXUS_ANDROID_KEYSTORE_PASSWORD, NEXUS_ANDROID_KEY_ALIAS and NEXUS_ANDROID_KEY_PASSWORD values to sign a release.")
+}
+
 android {
     namespace = "com.example.nexus_client"
     compileSdk = flutter.compileSdkVersion
@@ -14,9 +29,20 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    if (releaseSigningConfigured) {
+        signingConfigs {
+            create("nexusRelease") {
+                storeFile = file(releaseSigningValues.getValue("storeFile")!!)
+                storePassword = releaseSigningValues.getValue("storePassword")
+                keyAlias = releaseSigningValues.getValue("keyAlias")
+                keyPassword = releaseSigningValues.getValue("keyPassword")
+            }
+        }
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.nexus_client"
+        applicationId = androidApplicationId
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -31,10 +57,17 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseSigningConfigured) signingConfigs.getByName("nexusRelease") else null
         }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    if (allTasks.any { it.name.contains("Release", ignoreCase = true) } && !releaseSigningConfigured) {
+        throw GradleException("Refusing an unsigned or debug-signed release. Configure the NEXUS_ANDROID_KEYSTORE_* signing values first.")
+    }
+    if (allTasks.any { it.name.contains("Release", ignoreCase = true) } && androidApplicationId.startsWith("com.example.")) {
+        throw GradleException("Refusing a release with the template package ID. Set an owner-controlled NEXUS_ANDROID_APPLICATION_ID first.")
     }
 }
 

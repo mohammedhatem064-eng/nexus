@@ -19,13 +19,15 @@
 
 - Node.js `v24.24.0`: **47 tests passed** using `node --test tests/*.test.js`, including authentication, rate-limit and branded source-distribution checks.
 - Flutter widget tests: **7 passed** using the local Flutter tool snapshot with `--no-pub`.
-- Dart analysis of `lib/main.dart`, `lib/advanced_panel.dart` and `test/workspace_test.dart`: **no issues found**.
+- Full `flutter analyze`: **no issues found** with Flutter 3.47.0 / Dart 3.13.0.
 - Flutter web release-mode build completed with `--base-href /client/`; the Node server returned the app shell, bootstrap script and compiled Dart bundle successfully at `/client/`.
-- Full `flutter analyze` could not run with this local SDK checkout: its `dev/` directory is missing. The GitHub Actions workflow uses a hosted stable Flutter SDK and runs analysis, widget tests, web and Android debug builds.
-- Android debug build did not complete: Gradle failed to connect to its Kotlin compiler daemon; an in-process retry did not finish and was stopped. A previous ignored `app-debug.apk` is not evidence for the current source. No APK, desktop binary or generated web build is published in the GitHub repository.
+- Android debug APK built locally with Flutter 3.47.0 and JDK 21. `apksigner verify` passed (v2 scheme). This is a debug-signed sideload build, not a store release. It is ignored by Git and remains local; CI is configured to upload APK and web artifacts for 14 days after each successful run.
+- The local Android configuration points to a complete official Flutter clone on D and a portable JDK 21. The debug APK rebuilt successfully after these paths were corrected.
+- Release signing is fail-closed: an unsigned release build was refused as expected. A release requires an owner-provided keystore and all four `NEXUS_ANDROID_*` signing values. The application ID still uses the Flutter template `com.example.nexus_client` and must be replaced with an owner-approved unique ID before store submission.
+- Gradle reports that `flutter_webrtc` still applies the legacy Kotlin Gradle Plugin. The debug build succeeds today, but the plugin needs a compatible release before a future Flutter upgrade.
 - Physical microphone, camera, screen-share and multi-device call sessions remain unverified. Docker execution and native iOS, macOS and Linux builds remain unverified.
 - Docker Compose validation could not run because Docker is not installed in this environment.
-- The new CodeQL and dependency-review workflows are configured but have not yet run on GitHub.
+- CodeQL and dependency-review workflows are configured; their latest hosted results have not been checked in this session.
 
 ## Not implemented or externally blocked
 
@@ -52,4 +54,4 @@ These items are not represented as finished features. Several require identity, 
 
 ## Build constraints observed locally
 
-The current local Flutter SDK checkout is missing its `dev/` directory, so full local Flutter analysis and Android SDK discovery cannot be relied on. The GitHub Actions workflow is configured to install a hosted stable Flutter SDK. Windows desktop release builds require a complete Visual Studio C++ toolchain. Docker, real media sessions, and native builds on iOS, macOS and Linux require validation on suitable hosts.
+Full local analysis, web build and Android debug build now pass with the restored official Flutter clone and JDK 21 on D. Windows desktop release builds still require a Visual Studio C++ toolchain. Docker, real media sessions, and native builds on iOS, macOS and Linux require validation on suitable hosts.

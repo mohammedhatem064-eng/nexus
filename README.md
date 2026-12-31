@@ -23,6 +23,8 @@ Install Flutter and the toolchain for your target platform. From apps/client run
 
 The Android emulator defaults to http://10.0.2.2:3000. Other native clients default to http://127.0.0.1:3000. The server URL can be changed in Settings. A physical device needs a reachable server address.
 
+The Verify workflow uploads the generated web client and an Android debug APK as 14-day GitHub Actions artifacts after a successful run. The APK is for sideload testing and does not have a store signing key.
+
 To build the Flutter web client for the same workspace server run
 
     flutter build web --base-href /client/

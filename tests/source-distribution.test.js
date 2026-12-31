@@ -31,6 +31,9 @@ test('branded source distributions contain server security code and security wor
     }
     const server = await readFile(join(destination, 'src/server.js'), 'utf8');
     assert.match(server, /from '\.\/security\.js'/);
+    const androidBuild = await readFile(join(destination, 'apps/client/android/app/build.gradle.kts'), 'utf8');
+    assert.match(androidBuild, /Refusing an unsigned or debug-signed release/);
+    assert.match(androidBuild, /NEXUS_ANDROID_APPLICATION_ID/);
     const manifest = JSON.parse(await readFile(join(destination, 'apps/client/web/manifest.json'), 'utf8'));
     assert.equal(manifest.name, 'NEXUS Workspace');
     assert.equal(manifest.short_name, 'NEXUS');
