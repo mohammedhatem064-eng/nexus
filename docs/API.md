@@ -2,7 +2,7 @@
 
 ## Authentication and transport
 
-Local loopback runs may omit authentication. Any non-loopback bind requires `NEXUS_AUTH_USER` and `NEXUS_AUTH_PASSWORD`; the password must be at least 16 characters. Every route returns `401` with a `WWW-Authenticate: Basic` challenge until valid HTTP Basic credentials are supplied. Use HTTPS at a reverse proxy for remote access and restrict direct network access to the Node server.
+Local loopback runs may omit authentication. Any non-loopback bind requires `NEXUS_AUTH_USER` and `NEXUS_AUTH_PASSWORD`; the password must be at least 16 characters. Every route returns `401` with a `WWW-Authenticate: Basic` challenge until valid HTTP Basic credentials are supplied. After 10 failed attempts from the same network connection peer within five minutes, requests receive `429` until the window expires. Use HTTPS at a reverse proxy for remote access and restrict direct network access to the Node server.
 
 This is one shared operator credential. Flutter client credentials are held in memory for the current app session only. It does not provide individual accounts, membership checks, roles, or audit attribution. Those controls remain required before public multi-user deployment. Do not put the credential in a URL or commit it to source control.
 

@@ -31,7 +31,7 @@ The current implementation stores advanced state as one JSON document. It is int
 
 ## Verification status
 
-The latest recorded checks are 46 passing Node tests, 7 passing Flutter widget tests and a clean targeted Dart analysis of the app and transport sources. Full local `flutter analyze` is blocked by the incomplete local Flutter SDK checkout. CI installs a hosted stable Flutter SDK and runs analysis, widget tests and a web build. See [Release status](RELEASE_STATUS.md) for limitations.
+The latest recorded checks are 47 passing Node tests, 7 passing Flutter widget tests and a clean targeted Dart analysis of the app and transport sources. Full local `flutter analyze` is blocked by the incomplete local Flutter SDK checkout. CI installs a hosted stable Flutter SDK and runs analysis, widget tests, web build and Android debug build. See [Release status](RELEASE_STATUS.md) for limitations.
 
 - [x] Existing Node tests and advanced configuration, search, persistence, summary and backup tests.
 - [x] Flutter widget coverage for the mobile advanced panel and combined inbox search/filter behavior.

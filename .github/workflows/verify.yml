@@ -21,7 +21,12 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
       - run: flutter build web --base-href /client/
+      - run: flutter build apk --debug

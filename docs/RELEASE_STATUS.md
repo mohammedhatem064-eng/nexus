@@ -17,12 +17,14 @@
 
 ## Checks run for this update
 
-- Node.js `v24.24.0`: **46 tests passed** using `node --test tests/*.test.js`, including authentication and rate-limit checks.
+- Node.js `v24.24.0`: **47 tests passed** using `node --test tests/*.test.js`, including authentication, rate-limit and branded source-distribution checks.
 - Flutter widget tests: **7 passed** using the local Flutter tool snapshot with `--no-pub`.
 - Dart analysis of `lib/main.dart`, `lib/advanced_panel.dart` and `test/workspace_test.dart`: **no issues found**.
-- Full `flutter analyze` could not run with this local SDK checkout: its `dev/` directory is missing. The GitHub Actions workflow uses a hosted stable Flutter SDK and runs the full analysis, widget tests and web build.
-- A local `app-debug.apk` file exists in the ignored build directory, but it was not produced or validated in this update. It is a debug artifact, not a signed release. No APK, desktop binary or generated web build is published in the GitHub repository.
+- Flutter web release-mode build completed with `--base-href /client/`; the Node server returned the app shell, bootstrap script and compiled Dart bundle successfully at `/client/`.
+- Full `flutter analyze` could not run with this local SDK checkout: its `dev/` directory is missing. The GitHub Actions workflow uses a hosted stable Flutter SDK and runs analysis, widget tests, web and Android debug builds.
+- Android debug build did not complete: Gradle failed to connect to its Kotlin compiler daemon; an in-process retry did not finish and was stopped. A previous ignored `app-debug.apk` is not evidence for the current source. No APK, desktop binary or generated web build is published in the GitHub repository.
 - Physical microphone, camera, screen-share and multi-device call sessions remain unverified. Docker execution and native iOS, macOS and Linux builds remain unverified.
+- Docker Compose validation could not run because Docker is not installed in this environment.
 - The new CodeQL and dependency-review workflows are configured but have not yet run on GitHub.
 
 ## Not implemented or externally blocked

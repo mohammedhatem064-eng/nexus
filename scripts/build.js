@@ -18,12 +18,13 @@ try {
     theme:{mode:config.theme,accent:config.accent}};
   const root = fileURLToPath(new URL('../', import.meta.url)), target = resolve(destination);
   await mkdir(target);
-  const files = ['package.json','README.md','Dockerfile','compose.yaml','.dockerignore','.gitignore','src/server.js','src/store.js','src/calls.js','src/music.js','src/local-ai.js','tests/local-ai.test.js','tests/outbox.test.js','tests/offline-shell.test.js','src/automations.js','web/automations-ui.js','src/gaming.js','web/gaming-ui.js','src/creators.js','web/creators-ui.js','src/miniapps.js','web/miniapps-core.js','web/miniapps-ui.js','src/advanced-store.js','src/operations.js','web/advanced-core.js','web/advanced-ui.js','web/index.html','web/app.js','web/core.js',
+  const files = ['package.json','README.md','Dockerfile','compose.yaml','.dockerignore','.gitignore','src/server.js','src/security.js','src/store.js','src/calls.js','src/music.js','src/local-ai.js','tests/security.test.js','tests/local-ai.test.js','tests/outbox.test.js','tests/offline-shell.test.js','src/automations.js','web/automations-ui.js','src/gaming.js','web/gaming-ui.js','src/creators.js','web/creators-ui.js','src/miniapps.js','web/miniapps-core.js','web/miniapps-ui.js','src/advanced-store.js','src/operations.js','web/advanced-core.js','web/advanced-ui.js','web/index.html','web/app.js','web/core.js',
     'web/sw.js','web/outbox.js','web/style.css','web/config.js','web/default-dna.js','web/calls.js','web/music.js','web/nexus-bg.svg','web/manifest.webmanifest',
     'web/icon-192.png','web/icon-512.png','scripts/create-icons.ps1','desktop/NexusLauncher.cs','desktop/NEXUS.ico','desktop/README.md',
     'scripts/build.js','tests/core.test.js','tests/shared.test.js','tests/calls.test.js','tests/music.test.js','tests/advanced.test.js','tests/miniapps.test.js','tests/creators.test.js','tests/gaming.test.js','tests/automations.test.js','docs/ADVANCED.md',
     'LICENSE','CHANGELOG.md','CONTRIBUTING.md','docs/ARCHITECTURE.md','docs/RELEASE_STATUS.md','docs/API.md',
     'docs/PLUGIN_DEVELOPMENT.md','docs/DEVELOPMENT.md','docs/INSTALLATION.md','docs/SELF_HOSTING.md','docs/LICENSING.md','.github/workflows/verify.yml'];
+  files.push('.github/workflows/security.yml','.github/dependabot.yml','tests/source-distribution.test.js');
   for (const file of files) {
     await mkdir(dirname(resolve(target,file)), { recursive: true });
     if(file==='web/default-dna.js') {
