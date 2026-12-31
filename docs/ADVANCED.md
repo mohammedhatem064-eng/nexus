@@ -19,7 +19,7 @@ Development increment 0.6.0-dev. The existing workspace remains the base. The br
 | Federation | Planned | No cross-server messaging or discovery is active. |
 | NEXUS DNA | Partial | Versioned JSON validation, legacy branding migration, import, export and revision rollback. Branding, theme, module visibility and workspace OS flag are applied. Plugin, integration and endpoint fields are portable metadata only. |
 | Operations | Partial | Local request timing, process metrics, daily SQLite backups and backup verification. Release updating, release rollback, distributed observability and crash reporting remain planned. |
-| Additional requested controls | Partial | Remote binds require shared Basic Auth credentials, responses include baseline security headers, and CodeQL plus pull request dependency review are configured in GitHub Actions. Per-person identity, roles, membership enforcement and abuse controls remain missing. Hosted security workflows have not yet run for this change. |
+| Additional requested controls | Partial | Remote binds require shared Basic Auth credentials; failed attempts are rate limited; responses include baseline security headers; CodeQL and pull request dependency review are configured in GitHub Actions. Per-person identity, roles and membership enforcement remain missing. Hosted security workflows have not yet run for this change. |
 
 ## Architecture
 
@@ -31,7 +31,7 @@ The current implementation stores advanced state as one JSON document. It is int
 
 ## Verification status
 
-The latest recorded checks are 45 passing Node tests, 7 passing Flutter widget tests and a clean targeted Dart analysis of the app and transport sources. Full local `flutter analyze` is blocked by the incomplete local Flutter SDK checkout. CI installs a hosted stable Flutter SDK and runs analysis, widget tests and a web build. See [Release status](RELEASE_STATUS.md) for limitations.
+The latest recorded checks are 46 passing Node tests, 7 passing Flutter widget tests and a clean targeted Dart analysis of the app and transport sources. Full local `flutter analyze` is blocked by the incomplete local Flutter SDK checkout. CI installs a hosted stable Flutter SDK and runs analysis, widget tests and a web build. See [Release status](RELEASE_STATUS.md) for limitations.
 
 - [x] Existing Node tests and advanced configuration, search, persistence, summary and backup tests.
 - [x] Flutter widget coverage for the mobile advanced panel and combined inbox search/filter behavior.

@@ -8,7 +8,7 @@ import { createOperations } from './operations.js';
 import { createLocalAI } from './local-ai.js';
 import { createCallRooms } from './calls.js';
 import { searchWorkspace } from '../web/advanced-core.js';
-import { assertSafeBinding, isAuthorized, setSecurityHeaders, validateAuth } from './security.js';
+import { assertSafeBinding, createAuthRateLimiter, isAuthorized, setSecurityHeaders, validateAuth } from './security.js';
 
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -54,11 +54,22 @@ export function createAppServer({ database = ':memory:', auth = null } = {}) {
   auth = validateAuth(auth);
   const store = createStore(database), listeners = new Set(), calls=createCallRooms();
   const operations=createOperations(store.db,database), ai=createLocalAI();
+  const authLimiter=createAuthRateLimiter();
   const clientFiles=indexClientFiles();
   const server = createServer(async (req, res) => {
     setSecurityHeaders(res);
     operations.observe(res);
+    const authKey = req.socket.remoteAddress || 'unknown';
+    if (auth && authLimiter.blocked(authKey)) {
+      res.writeHead(429, {
+        'Content-Type':'application/json',
+        'Cache-Control':'no-store',
+        'Retry-After':'300',
+      }).end(JSON.stringify({ error:'Too many failed sign-in attempts. Try again in five minutes.' }));
+      return;
+    }
     if (auth && !isAuthorized(req.headers.authorization, auth)) {
+      authLimiter.fail(authKey);
       res.writeHead(401, {
         'Content-Type':'application/json',
         'Cache-Control':'no-store',
@@ -66,6 +77,7 @@ export function createAppServer({ database = ':memory:', auth = null } = {}) {
       }).end(JSON.stringify({ error:'Authentication required.' }));
       return;
     }
+    if (auth) authLimiter.succeed(authKey);
     const aiPath=(req.url || '/').split('?')[0];
     if(aiPath==='/api/assistant/models' && req.method==='GET') {
       try {res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({models:await ai.models()}));}

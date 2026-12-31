@@ -43,6 +43,29 @@ export function assertSafeBinding(host, auth) {
   }
 }
 
+export function createAuthRateLimiter({ limit = 10, windowMs = 5 * 60_000, maxKeys = 10_000 } = {}) {
+  const failures = new Map();
+  return {
+    blocked(key, now = Date.now()) {
+      const record = failures.get(key);
+      if (!record || record.until <= now) {
+        failures.delete(key);
+        return false;
+      }
+      return record.count >= limit;
+    },
+    fail(key, now = Date.now()) {
+      let record = failures.get(key);
+      if (!record || record.until <= now) record = { count:0, until:now + windowMs };
+      record.count++;
+      failures.delete(key);
+      failures.set(key, record);
+      if (failures.size > maxKeys) failures.delete(failures.keys().next().value);
+    },
+    succeed(key) { failures.delete(key); },
+  };
+}
+
 export function setSecurityHeaders(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');

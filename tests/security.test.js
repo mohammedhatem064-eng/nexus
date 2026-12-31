@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAppServer } from '../src/server.js';
-import { assertSafeBinding, isAuthorized, validateAuth } from '../src/security.js';
+import { assertSafeBinding, createAuthRateLimiter, isAuthorized, validateAuth } from '../src/security.js';
 
 const auth = { user:'operator', password:'correct-horse-battery-42' };
 const authorization = 'Basic ' + Buffer.from(`${auth.user}:${auth.password}`).toString('base64');
@@ -23,6 +23,20 @@ test('Basic credentials are parsed strictly and compared safely', () => {
   assert.throws(() => validateAuth({ user:'operator', password:'short' }), /at least 16 characters/);
 });
 
+test('failed authentication attempts are bounded and expire', () => {
+  const limiter = createAuthRateLimiter({ limit:2, windowMs:100, maxKeys:2 });
+  assert.equal(limiter.blocked('peer', 0), false);
+  limiter.fail('peer', 0);
+  assert.equal(limiter.blocked('peer', 1), false);
+  limiter.fail('peer', 1);
+  assert.equal(limiter.blocked('peer', 2), true);
+  assert.equal(limiter.blocked('peer', 100), false);
+  limiter.fail('a', 101);
+  limiter.fail('b', 101);
+  limiter.fail('c', 101);
+  assert.equal(limiter.blocked('a', 102), false);
+});
+
 test('configured authentication protects all API routes and adds security headers', async () => {
   const server = createAppServer({ auth });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -41,9 +55,15 @@ test('configured authentication protects all API routes and adds security header
       assert.match(response.headers.get('www-authenticate'), /^Basic realm="NEXUS"/);
       assert.deepEqual(await response.json(), { error:'Authentication required.' });
     }
-
     const response = await fetch(base + '/api/workspace', { headers:{ Authorization:authorization } });
     assert.equal(response.status, 200);
+
+    for (let i=0; i<10; i++) {
+      assert.equal((await fetch(base + '/', { headers:{ Authorization:'Basic ' + Buffer.from('operator:wrong-password').toString('base64') } })).status, 401);
+    }
+    const blocked = await fetch(base + '/');
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.headers.get('retry-after'), '300');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
