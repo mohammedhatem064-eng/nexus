@@ -218,4 +218,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Build mini app'), findsOneWidget);
   });
+
+  testWidgets('mobile inbox combines message search with smart filters', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final workspace = FakeWorkspace();
+    workspace.messages.addAll([
+      {
+        'id': 'm1',
+        'channel': 'general',
+        'author': 'Maya',
+        'text': 'Budget review tomorrow',
+        'time': '2026-12-31T10:00:00.000Z',
+        'pinned': true,
+        'attachments': [
+          {'id': 'a1', 'name': 'budget.pdf', 'mime': 'application/pdf'},
+        ],
+      },
+      {
+        'id': 'm2',
+        'channel': 'general',
+        'author': 'Sam',
+        'text': 'Lunch plans',
+        'time': '2026-12-31T11:00:00.000Z',
+      },
+    ]);
+    await tester.pumpWidget(NexusApp(transportFactory: (_) => workspace));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Unified Inbox'));
+    await tester.tap(find.text('Unified Inbox'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maya'), findsOneWidget);
+    expect(find.text('Sam'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'budget');
+    await tester.pumpAndSettle();
+    expect(find.text('Maya'), findsOneWidget);
+    expect(find.text('Sam'), findsNothing);
+    await tester.tap(find.text('Pinned'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maya'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'no match');
+    await tester.pumpAndSettle();
+    expect(find.text('No messages match these filters.'), findsOneWidget);
+  });
 }

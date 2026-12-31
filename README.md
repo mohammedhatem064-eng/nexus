@@ -10,7 +10,7 @@ Install Node.js 22.16 or newer. From this directory run
 
 Open http://127.0.0.1:3000. The database is stored at data/nexus.sqlite. Use PORT and NEXUS_DATABASE to select a different port or database file.
 
-The evaluation archive includes a prebuilt Flutter web client at http://127.0.0.1:3000/client/. Source-only copies can build it using the instructions below.
+This source repository does not include generated web or native build artifacts. Build the Flutter web client using the instructions below before opening `/client/`.
 
 ## Flutter client
 
@@ -83,4 +83,3 @@ The browser-only workspace from the first milestone is preserved as a downloadab
 ## Advanced development increment
 
 See [Advanced expansion](docs/ADVANCED.md) for the browser features, limitations, configuration and release checklist. This development increment is not production-ready. See [GitHub collaboration guide](docs/GITHUB_COLLABORATION.md) for setup and contribution steps.
-

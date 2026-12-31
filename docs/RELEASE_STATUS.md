@@ -1,55 +1,49 @@
 # Release status
 
-## Implemented
+## Implemented in the source tree
 
-- [x] Browser workspace with shared communities, text channels and messaging
-- [x] Replies, reactions, pins, search, attachments and media previews
-- [x] SQLite persistence and live revision events
-- [x] Browser inbox, local reply and mention notifications
-- [x] Browser voice, video and screen-sharing controls with WebRTC signaling
-- [x] Flutter client projects for Android, iOS, Windows, Linux, macOS and web
-- [x] Flutter workspace, attachments, calls, inbox, marketplace, studio and notifications
-- [x] Saved messages and searchable participant directories with favorites
-- [x] Music queues, shared playback controls and a Windows launcher
-- [x] Illustrated background and installable web manifest
-- [x] Built-in workspace assistant with help, channel and music commands
-- [x] Browser theme and command-bot marketplace with JSON editors
-- [x] Branding import, export and source distribution generation
-- [x] Local Docker Compose configuration and CI workflow
-- [x] Apache 2.0 license text
-- [x] Local database backup and restore test
+- Browser workspace messaging, communities, channels, replies, reactions, pins and search.
+- SQLite persistence, live workspace revision events, file attachments and media previews.
+- Browser WebRTC calling and screen sharing controls, without a relay service.
+- Flutter workspace client and platform project templates for Android, iOS, Windows, Linux, macOS and web.
+- Browser inbox filters, temporary text moments, events and RSVP, local Drive uploads/downloads, mini apps, local gaming records and phrase-triggered automations.
+- Local extractive summaries, optional Ollama-backed assistant/translation flows, portable `nexus.config` validation/import/export/rollback, floating panels and workspace presets.
+- Local creator profiles and reviews for existing themes and bots, local operations metrics and SQLite backup verification.
+- Theme and declarative command-bot marketplace, music queue, branding tools, source-distribution generator, Docker Compose definition, desktop launcher and CI workflow.
 
-## Verification
+“Implemented” means the source path exists. It does not imply production service integrations, identity enforcement, device validation or feature parity across clients. See [Advanced expansion](ADVANCED.md) for per-system status.
 
-Twenty-one Node tests passed on Node.js 24. They cover workspace operations, saved messages, persistence, backup and restore, attachments, theme publishing, bots, music queues, HTTP events and call signaling.
+## Checks run for this update
 
-Flutter analysis and five widget tests passed. The Flutter web build completed. The Node server served the compiled web client, and the workspace was opened in a browser.
+- Node.js `v24.24.0`: **42 tests passed** using `node --test tests/*.test.js`.
+- Flutter widget tests: **7 passed** using the local Flutter tool snapshot with `--no-pub`.
+- Dart analysis of `lib/main.dart`, `lib/advanced_panel.dart` and `test/workspace_test.dart`: **no issues found**.
+- Full `flutter analyze` could not run with this local SDK checkout: its `dev/` directory is missing. The GitHub Actions workflow uses a hosted stable Flutter SDK and runs the full analysis, widget tests and web build.
+- A local `app-debug.apk` file exists in the ignored build directory, but it was not produced or validated in this update. It is a debug artifact, not a signed release. No APK, desktop binary or generated web build is published in the GitHub repository.
+- Physical microphone, camera, screen-share and multi-device call sessions remain unverified. Docker execution and native iOS, macOS and Linux builds remain unverified.
 
-The browser messaging flow, marketplace bot publishing and music panels were exercised manually. Actual synchronized audio playback, real microphone, camera, screen-sharing and multi-device call sessions remain unverified.
+## Not implemented or externally blocked
 
-## Outstanding
+- Authenticated accounts, account recovery, contacts, private conversations and membership enforcement.
+- Community administration and moderation workflows.
+- External communication-service connectors and discovery of third-party Discord bots.
+- Federation, cross-server messaging and server discovery.
+- General JavaScript/TypeScript plugin SDK, executable plugin runtime, plugin-to-plugin APIs and plugin compatibility test service.
+- Payment processing, paid listings, subscriptions and creator revenue management.
+- Consent-based meeting transcription and summaries.
+- Full Flutter parity for the newer browser tools, production native release builds and device testing.
+- Call relay infrastructure, complete Arabic translation, production deployment, release rollback and production readiness review.
 
-- [ ] Authenticated accounts, recovery and email verification
-- [ ] Contacts, private conversations and membership permissions
-- [ ] Moderation and administration
-- [ ] External communication connectors
-- [ ] General executable plugin SDK and marketplace
-- [ ] Paid extensions and commercial editions
-- [ ] Production cloud deployment
-- [ ] Full client feature parity
-- [ ] Native release builds and device testing
-- [ ] Relay infrastructure for calls across restrictive networks
-- [ ] Complete Arabic translation
-- [ ] Production readiness verification
+These items are not represented as finished features. Several require identity, abuse controls, external provider accounts or infrastructure that this local evaluation project does not have.
 
-## Build limitations
+## Release assessment
 
-The Windows Flutter build could not find a suitable Visual Studio toolchain. A Windows launcher and browser workspace are available. The Android debug APK built successfully. Physical Android devices and iOS, macOS and Linux builds remain unverified.
+**Source collaboration:** ready. The public repository contains the source, docs and CI workflow; local databases, SDK paths and generated artifacts are excluded.
 
-Docker execution was not verified. Calls use peer-to-peer connections without a relay service. Browser and Flutter media behavior depends on device support and platform setup.
+**Production deployment:** not ready. The shared workspace has no authenticated identity or private membership enforcement. Do not deploy it as a public service. Calls also have no relay service.
 
-This is a local evaluation build. It has no authenticated identity or private membership enforcement. Display names are self-selected and all clients share the workspace.
+**Mobile/desktop distribution:** not ready as a release. Only the source project is published; the local APK is a debug build artifact and device/native release validation is incomplete.
 
-## 0.6.0-dev expansion
+## Build constraints observed locally
 
-The browser has local moments, events, filtered inbox search, extractive summaries, floating panels and presets, portable configuration revisions, runtime metrics and verified backups. This increment is incomplete and is not a production release. See [Advanced expansion](ADVANCED.md) for the feature-by-feature status and remaining checklist.
+The current local Flutter SDK checkout is missing its `dev/` directory, so full local Flutter analysis and Android SDK discovery cannot be relied on. The GitHub Actions workflow is configured to install a hosted stable Flutter SDK. Windows desktop release builds require a complete Visual Studio C++ toolchain. Docker, real media sessions, and native builds on iOS, macOS and Linux require validation on suitable hosts.

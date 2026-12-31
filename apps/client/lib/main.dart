@@ -48,6 +48,9 @@ class _NexusAppState extends State<NexusApp> {
   final Set<String> savedMessages = {};
   final Set<String> favoritePeople = {};
   final peopleSearch = TextEditingController();
+  final inboxSearch = TextEditingController();
+  String inboxChannel = '', inboxAuthor = '';
+  bool inboxPinnedOnly = false, inboxAttachmentsOnly = false;
   String selectedPerson = '';
   Map<String, dynamic> sharedMusic = {};
   AudioPlayer? musicPlayer;
@@ -256,6 +259,7 @@ class _NexusAppState extends State<NexusApp> {
     transport.close();
     composer.dispose();
     peopleSearch.dispose();
+    inboxSearch.dispose();
     musicPlayer?.dispose();
     super.dispose();
   }
@@ -858,10 +862,117 @@ class _NexusAppState extends State<NexusApp> {
     }
     final cards = <Widget>[];
     if (screen == 'inbox') {
+      final inboxChannels = {
+        for (final m in messages)
+          for (final c in channels.where((c) => c['id'] == m['channel']))
+            c['id'] as String: c['name'] as String,
+      };
+      final inboxAuthors = {
+        for (final m in messages) m['author'] as String,
+      }.toList()..sort();
+      final query = inboxSearch.text.trim().toLowerCase();
+      final filtered =
+          messages.where((m) {
+            final text = (m['text'] as String? ?? '').toLowerCase();
+            final author = m['author'] as String? ?? '';
+            final matchesQuery =
+                query.isEmpty ||
+                text.contains(query) ||
+                author.toLowerCase().contains(query);
+            return matchesQuery &&
+                (inboxChannel.isEmpty || m['channel'] == inboxChannel) &&
+                (inboxAuthor.isEmpty || author == inboxAuthor) &&
+                (!inboxPinnedOnly || m['pinned'] == true) &&
+                (!inboxAttachmentsOnly ||
+                    (m['attachments'] as List? ?? const []).isNotEmpty);
+          }).toList()..sort(
+            (a, b) => (b['time'] as String? ?? '').compareTo(
+              a['time'] as String? ?? '',
+            ),
+          );
       cards.add(
         Text(tr('Recent workspace activity', 'آخر نشاط في مساحة العمل')),
       );
-      for (final m in messages.reversed) {
+      cards.add(
+        TextField(
+          controller: inboxSearch,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: tr(
+              'Search messages and people',
+              'ابحث في الرسائل والأشخاص',
+            ),
+            suffixIcon: inboxSearch.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: tr('Clear search', 'مسح البحث'),
+                    onPressed: () => setState(inboxSearch.clear),
+                    icon: const Icon(Icons.close),
+                  ),
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+      );
+      cards.add(
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            DropdownButton<String>(
+              value: inboxChannel,
+              hint: Text(tr('All channels', 'كل القنوات')),
+              items: [
+                DropdownMenuItem(
+                  value: '',
+                  child: Text(tr('All channels', 'كل القنوات')),
+                ),
+                for (final entry in inboxChannels.entries)
+                  DropdownMenuItem(
+                    value: entry.key,
+                    child: Text('#${entry.value}'),
+                  ),
+              ],
+              onChanged: (value) => setState(() => inboxChannel = value ?? ''),
+            ),
+            DropdownButton<String>(
+              value: inboxAuthor,
+              hint: Text(tr('All authors', 'كل الكتّاب')),
+              items: [
+                DropdownMenuItem(
+                  value: '',
+                  child: Text(tr('All authors', 'كل الكتّاب')),
+                ),
+                for (final author in inboxAuthors)
+                  DropdownMenuItem(value: author, child: Text(author)),
+              ],
+              onChanged: (value) => setState(() => inboxAuthor = value ?? ''),
+            ),
+            FilterChip(
+              label: Text(tr('Pinned', 'مثبتة')),
+              selected: inboxPinnedOnly,
+              onSelected: (value) => setState(() => inboxPinnedOnly = value),
+            ),
+            FilterChip(
+              label: Text(tr('Attachments', 'مرفقات')),
+              selected: inboxAttachmentsOnly,
+              onSelected: (value) =>
+                  setState(() => inboxAttachmentsOnly = value),
+            ),
+          ],
+        ),
+      );
+      if (filtered.isEmpty) {
+        cards.add(
+          Text(
+            tr(
+              'No messages match these filters.',
+              'لا توجد رسائل تطابق عوامل التصفية.',
+            ),
+          ),
+        );
+      }
+      for (final m in filtered) {
         final c = channels.where((c) => c['id'] == m['channel']).firstOrNull;
         if (c != null)
           cards.add(
