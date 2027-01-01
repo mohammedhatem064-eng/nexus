@@ -18,13 +18,20 @@ test('call signaling connects peers in the same room', () => {
   }
   const rooms=createCallRooms(), a=new Stream(), b=new Stream(), c=new Stream();
   rooms.attach('a',a);rooms.attach('b',b);rooms.attach('c',c);
-  assert.deepEqual(rooms.join('a','lounge'),{peers:[]});
-  assert.deepEqual(rooms.join('b','lounge'),{peers:['a']});
-  rooms.join('c','other');
+  assert.deepEqual(rooms.join('a','lounge','Alice','https://example.com/alice.png'),{
+    peers:[],participants:[]
+  });
+  assert.deepEqual(rooms.join('b','lounge','Bob','javascript:alert(1)'),{
+    peers:['a'],participants:[{peer:'a',name:'Alice',avatarUrl:'https://example.com/alice.png'}]
+  });
+  assert.match(a.events[0],/"type":"joined"/);
+  assert.match(a.events[0],/"name":"Bob"/);
+  rooms.join('c','other','Charlie','https://example.com/charlie.png');
   rooms.signal('b','a',{description:{type:'offer'}});
-  assert.match(a.events[0],/"type":"signal"/);
+  assert.match(a.events[1],/"type":"signal"/);
+  assert.match(a.events[1],/"name":"Bob"/);
   assert.throws(()=>rooms.signal('c','a',{}));
   rooms.leave('b');
-  assert.match(a.events[1],/"type":"left"/);
+  assert.match(a.events[2],/"type":"left"/);
   rooms.close();
 });
