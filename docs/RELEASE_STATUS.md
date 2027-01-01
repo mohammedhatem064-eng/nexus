@@ -10,7 +10,7 @@
 - Local extractive summaries, optional Ollama-backed assistant/translation flows, portable `nexus.config` validation/import/export/rollback, floating panels and workspace presets.
 - Local creator profiles and reviews for existing themes and bots, local operations metrics and SQLite backup verification.
 - Theme and declarative command-bot marketplace, music queue, branding tools, source-distribution generator, Docker Compose definition, desktop launcher and CI workflow.
-- Theme Studio with named palette choices, six presets, editable surface/shape/motion tokens, public-site style import, JSON configuration transfer, live previews, and browser/Flutter call participant visuals.
+- Theme Studio with named palette choices, six presets, editable surface/shape/motion tokens, public-site style import, JSON configuration transfer, live previews, browser/Flutter call participant visuals, HTTPS profile-photo URLs, and a best-effort WebRTC active-speaker ring in Flutter calls.
 - Shared HTTP Basic authentication for all routes in configured mode, a fail-closed check for unauthenticated non-loopback binds, baseline HTTP security headers and a per-IP failed-authentication limit of 10 attempts per five minutes.
 - Scheduled CodeQL analysis, pull request dependency review and Dependabot updates for GitHub Actions and npm metadata.
 
@@ -31,7 +31,7 @@
 
 ## Not implemented or externally blocked
 
-- Individual authenticated accounts, account recovery, contacts, private conversations, roles and membership enforcement. Remote mode currently has one shared operator credential only.
+- Individual authenticated accounts, persistent per-account profiles/photos, account recovery, contacts, private conversations, roles and membership enforcement. Remote mode currently has one shared operator credential only.
 - Community administration and moderation workflows.
 - External communication-service connectors and discovery of third-party Discord bots.
 - Federation, cross-server messaging and server discovery.

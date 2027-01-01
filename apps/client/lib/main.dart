@@ -111,7 +111,7 @@ class _NexusAppState extends State<NexusApp> {
   String serverUser = '', serverPassword = '';
   String actor =
       '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
-  String name = 'Guest';
+  String name = 'Guest', avatarUrl = '';
   String community = 'home', channel = 'general', search = '';
   String screen = 'chat', brand = 'NEXUS';
   List<String> localThemes = [];
@@ -381,6 +381,7 @@ class _NexusAppState extends State<NexusApp> {
   Future<void> settings() async {
     final url = TextEditingController(text: endpoint);
     final display = TextEditingController(text: name);
+    final avatar = TextEditingController(text: avatarUrl);
     final username = TextEditingController(text: serverUser);
     final password = TextEditingController(text: serverPassword);
     bool nextLight = light, nextArabic = arabic;
@@ -423,6 +424,16 @@ class _NexusAppState extends State<NexusApp> {
                   maxLength: 40,
                   decoration: InputDecoration(
                     labelText: tr('Display name', 'الاسم المعروض'),
+                  ),
+                ),
+                TextField(
+                  controller: avatar,
+                  maxLength: 2048,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: tr('Profile photo URL (HTTPS)', 'رابط صورة الحساب (HTTPS)'),
+                    hintText: 'https://example.com/photo.jpg',
                   ),
                 ),
                 Align(
@@ -479,10 +490,12 @@ class _NexusAppState extends State<NexusApp> {
     );
     final nextUrl = url.text.trim().replaceFirst(RegExp(r'/$'), '');
     final nextName = display.text.trim();
+    final nextAvatar = avatar.text.trim();
     final nextUser = username.text.trim();
     final nextPassword = password.text;
     url.dispose();
     display.dispose();
+    avatar.dispose();
     username.dispose();
     password.dispose();
     if (result != true || !mounted) return;
@@ -492,6 +505,16 @@ class _NexusAppState extends State<NexusApp> {
         uri.host.isEmpty) {
       notice('Enter a valid server URL.');
       return;
+    }
+    if (nextAvatar.isNotEmpty) {
+      final photo = Uri.tryParse(nextAvatar);
+      if (photo == null ||
+          photo.scheme != 'https' ||
+          photo.host.isEmpty ||
+          photo.userInfo.isNotEmpty) {
+        notice('Profile photo must use a valid public HTTPS URL.');
+        return;
+      }
     }
     if ((nextUser.isEmpty) != nextPassword.isEmpty) {
       notice('Enter both server account and password, or leave both empty.');
@@ -512,6 +535,7 @@ class _NexusAppState extends State<NexusApp> {
       arabic = nextArabic;
       accent = nextAccent;
       name = nextName.isEmpty ? name : nextName;
+      avatarUrl = nextAvatar;
       serverUser = nextUser;
       serverPassword = nextPassword;
     });
@@ -547,6 +571,8 @@ class _NexusAppState extends State<NexusApp> {
           room: channel,
           video: video,
           arabic: arabic,
+          displayName: name,
+          avatarUrl: avatarUrl.isEmpty ? null : avatarUrl,
         ),
       ),
     );

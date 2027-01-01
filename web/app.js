@@ -855,6 +855,7 @@ function themeEditor(existing={}) {
       const theme=parseThemeManifest({...result.theme,author:state.displayName});
       existing=theme;name.value=theme.name;version.value=theme.version;description.value=theme.description;
       mode.value=theme.mode;shape.value=theme.shape;motion.value=theme.motion;accents.setValue(theme.accent);
+      refreshPreview();
       importStatus.textContent=ui('Site style loaded. Adjust it in the preview, then publish.');
     } catch(ex){error.textContent=ex.message;importStatus.textContent='';}
     finally {importButton.disabled=false;}

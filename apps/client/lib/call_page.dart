@@ -9,12 +9,16 @@ class CallPage extends StatefulWidget {
   final String room;
   final bool video;
   final bool arabic;
+  final String displayName;
+  final String? avatarUrl;
   const CallPage({
     super.key,
     required this.transport,
     required this.room,
     required this.video,
     this.arabic = false,
+    this.displayName = 'Guest',
+    this.avatarUrl,
   });
   @override
   State<CallPage> createState() => _CallPageState();
@@ -28,7 +32,11 @@ class _CallPageState extends State<CallPage> {
     super.initState();
     session = CallSession(widget.transport, widget.room);
     session.addListener(changed);
-    session.start(widget.video);
+    session.start(
+      widget.video,
+      displayName: widget.displayName,
+      avatarUrl: widget.avatarUrl,
+    );
   }
 
   void changed() {
@@ -86,7 +94,9 @@ class _CallPageState extends State<CallPage> {
     if (session.ready) {
       participants.add(
         _CallTile(
-          label: tr('You', 'أنت'),
+          label: widget.displayName,
+          avatarUrl: widget.avatarUrl,
+          active: session.localSpeaking,
           renderer: session.localRenderer,
           video: session.cameraOn || session.screen != null,
           mirror: session.screen == null,
@@ -109,7 +119,10 @@ class _CallPageState extends State<CallPage> {
           true;
       participants.add(
         _CallTile(
-          label: '${tr('Participant', 'مشارك')} ${++index}',
+          label: session.remoteNames[entry.key] ??
+              '${tr('Participant', 'مشارك')} ${++index}',
+          avatarUrl: session.remoteAvatars[entry.key],
+          active: session.speakingPeers.contains(entry.key),
           renderer: entry.value,
           video: hasVideo,
           micOn: micOn,
@@ -224,13 +237,16 @@ class _CallPageState extends State<CallPage> {
 class _CallTile extends StatelessWidget {
   final String label;
   final RTCVideoRenderer renderer;
-  final bool video, micOn, mirror;
+  final bool video, micOn, mirror, active;
+  final String? avatarUrl;
   final int hue;
   const _CallTile({
     required this.label,
     required this.renderer,
     required this.video,
     required this.micOn,
+    required this.active,
+    this.avatarUrl,
     this.mirror = false,
     required this.hue,
   });
@@ -265,7 +281,8 @@ class _CallTile extends StatelessWidget {
                 child: _VoiceAvatar(
                   label: label,
                   color: avatarColor,
-                  active: micOn,
+                  avatarUrl: avatarUrl,
+                  active: active,
                 ),
               ),
             ),
@@ -315,10 +332,12 @@ class _VoiceAvatar extends StatefulWidget {
   final String label;
   final Color color;
   final bool active;
+  final String? avatarUrl;
   const _VoiceAvatar({
     required this.label,
     required this.color,
     required this.active,
+    this.avatarUrl,
   });
   @override
   State<_VoiceAvatar> createState() => _VoiceAvatarState();
@@ -327,6 +346,18 @@ class _VoiceAvatar extends StatefulWidget {
 class _VoiceAvatarState extends State<_VoiceAvatar>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse;
+
+  Widget _initials() => CircleAvatar(
+    backgroundColor: widget.color.withValues(alpha: .22),
+    child: Text(
+      widget.label.isEmpty ? '?' : widget.label.characters.first.toUpperCase(),
+      style: TextStyle(
+        color: widget.color,
+        fontSize: 40,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
   @override
   void initState() {
     super.initState();
@@ -379,16 +410,16 @@ class _VoiceAvatarState extends State<_VoiceAvatar>
                   ]
                 : const [],
           ),
-          child: CircleAvatar(
-            backgroundColor: widget.color.withValues(alpha: .22),
-            child: Text(
-              widget.label.characters.first.toUpperCase(),
-              style: TextStyle(
-                color: widget.color,
-                fontSize: 40,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+          child: ClipOval(
+            child: widget.avatarUrl == null
+                ? _initials()
+                : Image.network(
+                    widget.avatarUrl!,
+                    width: 118,
+                    height: 118,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stack) => _initials(),
+                  ),
           ),
         ),
       );
