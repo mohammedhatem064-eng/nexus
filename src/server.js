@@ -25,6 +25,7 @@ const files = new Map([
   ['/core.js', ['core.js', 'text/javascript; charset=utf-8']],
   ['/calls.js', ['calls.js', 'text/javascript; charset=utf-8']],
   ['/music.js', ['music.js', 'text/javascript; charset=utf-8']],
+  ['/media-links.js', ['media-links.js', 'text/javascript; charset=utf-8']],
   ['/nexus-bg.svg', ['nexus-bg.svg', 'image/svg+xml']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
   ['/icon-192.png', ['icon-192.png', 'image/png']],

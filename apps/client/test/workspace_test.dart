@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,6 +72,45 @@ class FakeWorkspace implements WorkspaceTransport {
 }
 
 void main() {
+  test('music links are limited to supported Spotify and YouTube URLs', () {
+    expect(
+      findSupportedMediaLink('https://youtu.be/dQw4w9WgXcQ')?.host,
+      'youtu.be',
+    );
+    expect(
+      findSupportedMediaLink(
+        'https://open.spotify.com/intl-en/track/1234567890123456789012',
+      )?.host,
+      'open.spotify.com',
+    );
+    expect(
+      findSupportedMediaLink('https://spotify.link/abc123')?.host,
+      'spotify.link',
+    );
+    expect(
+      findSupportedMediaLink(
+        'https://youtube.com.attacker.example/watch?v=dQw4w9WgXcQ',
+      ),
+      isNull,
+    );
+    expect(findSupportedMediaLink('hello, no music link here'), isNull);
+  });
+
+  testWidgets('music messages offer a one-tap platform player link', (
+    tester,
+  ) async {
+    final workspace = FakeWorkspace();
+    workspace.messages.add({
+      'id': 'music-1',
+      'channel': 'general',
+      'author': 'Maya',
+      'text': 'https://open.spotify.com/track/1234567890123456789012',
+    });
+    await tester.pumpWidget(NexusApp(transportFactory: (_) => workspace));
+    await tester.pumpAndSettle();
+    expect(find.text('Play music link'), findsOneWidget);
+  });
+
   testWidgets('people can be searched and favorited', (tester) async {
     tester.view.physicalSize = const Size(1100, 1000);
     tester.view.devicePixelRatio = 1;
@@ -150,6 +190,11 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Server URL'), findsOneWidget);
+    expect(find.text('Accent color'), findsOneWidget);
+    final rose = find.widgetWithText(ChoiceChip, 'Rose');
+    await tester.tap(rose);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(rose).selected, isTrue);
   });
   testWidgets('attachment is uploaded and included in the message', (
     tester,

@@ -23,6 +23,7 @@ test('branded source distributions contain server security code and security wor
       'src/security.js',
       'tests/security.test.js',
       'tests/source-distribution.test.js',
+      'web/media-links.js',
       '.github/workflows/security.yml',
       '.github/dependabot.yml',
       'apps/client/pubspec.yaml',

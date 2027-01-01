@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { MusicPlayer } from '../web/music.js';
 import { createStore } from '../src/store.js';
 import { emptyMusic, updateMusic } from '../src/music.js';
+import { findMediaLink, parseMediaLink } from '../web/media-links.js';
 
 class FakeAudio {
   paused = true;
@@ -59,4 +60,33 @@ test('shared queue persists with workspace data', () => {
     assert.equal(store.apply({type:'music-play'}).data.music.playing, true);
     assert.throws(() => store.apply({type:'music-add', id:'missing'}));
   } finally { store.close(); }
+});
+
+test('YouTube music and video links become official privacy-enhanced embeds', () => {
+  const short = parseMediaLink('https://youtu.be/dQw4w9WgXcQ?t=10');
+  assert.equal(short.provider, 'YouTube');
+  assert.match(short.src, /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+  const music = parseMediaLink('https://music.youtube.com/watch?v=dQw4w9WgXcQ');
+  assert.equal(music.ratio, 'video');
+  const playlist = parseMediaLink('https://www.youtube.com/playlist?list=PL1234567890');
+  assert.match(playlist.src, /embed\/videoseries\?list=PL1234567890/);
+});
+
+test('Spotify track links and links inside message text are embedded safely', () => {
+  const track = parseMediaLink('https://open.spotify.com/intl-en/track/1234567890123456789012?si=abc');
+  assert.equal(track.provider, 'Spotify');
+  assert.equal(track.src, 'https://open.spotify.com/embed/track/1234567890123456789012');
+  const media = findMediaLink('اسمع دي https://open.spotify.com/track/1234567890123456789012).');
+  assert.equal(media?.provider, 'Spotify');
+  assert.equal(media?.src, track.src);
+  assert.equal(media?.ratio, 'compact');
+  assert.equal(parseMediaLink('https://spotify.link/abc123').external, true);
+});
+
+test('untrusted and malformed URLs never become embedded media', () => {
+  assert.equal(parseMediaLink('https://youtube.com.attacker.example/watch?v=dQw4w9WgXcQ'), null);
+  assert.equal(parseMediaLink('javascript:alert(1)'), null);
+  assert.equal(parseMediaLink('https://www.youtube.com/watch?v=short'), null);
+  assert.equal(parseMediaLink('https://open.spotify.com/track/not-a-spotify-id'), null);
+  assert.equal(findMediaLink('ordinary message with no media'), null);
 });

@@ -1,5 +1,5 @@
 const CACHE='nexus-shell-1';
-const SHELL=['/','/app.js','/core.js','/config.js','/style.css','/calls.js','/music.js','/nexus-bg.svg',
+const SHELL=['/','/app.js','/core.js','/config.js','/style.css','/calls.js','/music.js','/media-links.js','/nexus-bg.svg',
   '/advanced-core.js','/advanced-ui.js','/miniapps-core.js','/miniapps-ui.js','/creators-ui.js','/gaming-ui.js',
   '/automations-ui.js','/outbox.js','/manifest.webmanifest','/icon-192.png','/icon-512.png'];
 self.addEventListener('install',event=>{

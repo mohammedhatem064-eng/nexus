@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'transport.dart';
 import 'transport_base.dart';
@@ -21,6 +22,78 @@ String defaultEndpoint() {
   if (defaultTargetPlatform == TargetPlatform.android)
     return 'http://10.0.2.2:53189';
   return 'http://127.0.0.1:53189';
+}
+
+const nexusAccentColors = <(String, String, String)>[
+  ('Violet', 'بنفسجي', '#8274f5'),
+  ('Blue', 'أزرق', '#3b82f6'),
+  ('Teal', 'فيروزي', '#14b8a6'),
+  ('Green', 'أخضر', '#22a06b'),
+  ('Orange', 'برتقالي', '#f08c46'),
+  ('Rose', 'وردي', '#e85d9e'),
+];
+
+Uri? findSupportedMediaLink(String text) {
+  final matches = RegExp(
+    r'https?://[^\s<>"\x27`]+',
+    caseSensitive: false,
+  ).allMatches(text);
+  for (final match in matches) {
+    final candidate = match
+        .group(0)!
+        .replaceFirst(RegExp(r'[\])}>.,!?;:]+$'), '');
+    final uri = Uri.tryParse(candidate);
+    if (uri == null || !['http', 'https'].contains(uri.scheme)) continue;
+    final host = uri.host.toLowerCase();
+    final segments = uri.pathSegments;
+    if ({
+      'youtube.com',
+      'www.youtube.com',
+      'm.youtube.com',
+      'music.youtube.com',
+      'youtu.be',
+      'youtube-nocookie.com',
+      'www.youtube-nocookie.com',
+    }.contains(host)) {
+      final videoId = host == 'youtu.be'
+          ? (segments.isNotEmpty ? segments.first : '')
+          : segments.isNotEmpty && segments.first == 'watch'
+          ? uri.queryParameters['v'] ?? ''
+          : segments.length > 1 &&
+                ['shorts', 'live', 'embed'].contains(segments.first)
+          ? segments[1]
+          : '';
+      final playlist = uri.queryParameters['list'] ?? '';
+      if (RegExp(r'^[\w-]{11}$').hasMatch(videoId) ||
+          (segments.isNotEmpty &&
+              segments.first == 'playlist' &&
+              RegExp(r'^[\w-]{10,100}$').hasMatch(playlist)))
+        return uri;
+    }
+    if (host == 'spotify.link' && uri.pathSegments.isNotEmpty) return uri;
+    if ({'open.spotify.com', 'www.open.spotify.com'}.contains(host)) {
+      final parts = [...segments];
+      if (parts.isNotEmpty && parts.first == 'embed') parts.removeAt(0);
+      if (parts.isNotEmpty &&
+          RegExp(
+            r'^intl-[a-z]{2}(?:-[a-z]{2})?$',
+            caseSensitive: false,
+          ).hasMatch(parts.first))
+        parts.removeAt(0);
+      if (parts.length >= 2 &&
+          [
+            'track',
+            'album',
+            'playlist',
+            'artist',
+            'show',
+            'episode',
+          ].contains(parts.first) &&
+          RegExp(r'^[a-z\d]{22}$', caseSensitive: false).hasMatch(parts[1]))
+        return uri;
+    }
+  }
+  return null;
 }
 
 class NexusApp extends StatefulWidget {
@@ -309,6 +382,7 @@ class _NexusAppState extends State<NexusApp> {
     final username = TextEditingController(text: serverUser);
     final password = TextEditingController(text: serverPassword);
     bool nextLight = light, nextArabic = arabic;
+    Color nextAccent = accent;
     final result = await showDialog<bool>(
       context: uiContext,
       builder: (ctx) => StatefulBuilder(
@@ -348,6 +422,32 @@ class _NexusAppState extends State<NexusApp> {
                   decoration: InputDecoration(
                     labelText: tr('Display name', 'الاسم المعروض'),
                   ),
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(tr('Accent color', 'لون الواجهة')),
+                  ),
+                ),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final (english, arabicName, hex) in nexusAccentColors)
+                      ChoiceChip(
+                        label: Text(tr(english, arabicName)),
+                        selected: nextAccent == parseColor(hex),
+                        selectedColor: parseColor(hex).withValues(alpha: 0.25),
+                        avatar: Icon(
+                          Icons.circle,
+                          color: parseColor(hex),
+                          size: 18,
+                        ),
+                        onSelected: (_) =>
+                            update(() => nextAccent = parseColor(hex)),
+                      ),
+                  ],
                 ),
                 SwitchListTile(
                   title: Text(tr('Light theme', 'المظهر الفاتح')),
@@ -406,6 +506,7 @@ class _NexusAppState extends State<NexusApp> {
     setState(() {
       light = nextLight;
       arabic = nextArabic;
+      accent = nextAccent;
       name = nextName.isEmpty ? name : nextName;
       serverUser = nextUser;
       serverPassword = nextPassword;
@@ -689,6 +790,15 @@ class _NexusAppState extends State<NexusApp> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: SelectableText(m['text'] as String),
             ),
+            if (findSupportedMediaLink(m['text'] as String) != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: () => openMediaLink(m['text'] as String),
+                  icon: const Icon(Icons.play_circle_outline),
+                  label: Text(tr('Play music link', 'تشغيل رابط الموسيقى')),
+                ),
+              ),
             for (final a in (m['attachments'] as List? ?? []))
               if ((a['mime'] as String).startsWith('image/'))
                 Image.network(
@@ -747,9 +857,9 @@ class _NexusAppState extends State<NexusApp> {
         version = TextEditingController(text: '1.0.0'),
         trigger = TextEditingController(text: '/hello'),
         response = TextEditingController(),
-        description = TextEditingController(),
-        color = TextEditingController(text: '#8274f5');
+        description = TextEditingController();
     bool dark = true;
+    String selectedAccent = '#8274f5';
     final result = await showDialog<Map<String, dynamic>>(
       context: uiContext,
       builder: (ctx) => StatefulBuilder(
@@ -793,11 +903,33 @@ class _NexusAppState extends State<NexusApp> {
                     ),
                   ),
                 ] else ...[
-                  TextField(
-                    controller: color,
-                    decoration: InputDecoration(
-                      labelText: tr('Accent hex', 'رمز اللون'),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(tr('Accent color', 'لون الواجهة')),
                     ),
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final (english, arabicName, hex)
+                          in nexusAccentColors)
+                        ChoiceChip(
+                          label: Text(tr(english, arabicName)),
+                          selected: selectedAccent == hex,
+                          selectedColor: parseColor(
+                            hex,
+                          ).withValues(alpha: 0.25),
+                          avatar: Icon(
+                            Icons.circle,
+                            color: parseColor(hex),
+                            size: 18,
+                          ),
+                          onSelected: (_) => update(() => selectedAccent = hex),
+                        ),
+                    ],
                   ),
                   SwitchListTile(
                     title: Text(tr('Dark theme', 'مظهر داكن')),
@@ -822,7 +954,7 @@ class _NexusAppState extends State<NexusApp> {
                   'trigger': trigger.text.trim(),
                   'response': response.text.trim(),
                 } else ...{
-                  'accent': color.text.trim(),
+                  'accent': selectedAccent,
                   'mode': dark ? 'dark' : 'light',
                 },
               }),
@@ -832,7 +964,7 @@ class _NexusAppState extends State<NexusApp> {
         ),
       ),
     );
-    for (final c in [title, version, trigger, response, description, color]) {
+    for (final c in [title, version, trigger, response, description]) {
       c.dispose();
     }
     if (result != null && mounted)
@@ -1332,19 +1464,24 @@ class _NexusAppState extends State<NexusApp> {
           value: arabic,
           onChanged: (v) => setState(() => arabic = v),
         ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(tr('Accent color', 'لون الواجهة')),
+          ),
+        ),
         Wrap(
-          spacing: 8,
+          spacing: 4,
+          runSpacing: 4,
           children: [
-            for (final hex in [
-              '#8274f5',
-              '#2589a8',
-              '#27865b',
-              '#c56a43',
-              '#b04a91',
-            ])
-              IconButton(
-                onPressed: () => setState(() => accent = parseColor(hex)),
-                icon: Icon(Icons.circle, color: parseColor(hex)),
+            for (final (english, arabicName, hex) in nexusAccentColors)
+              ChoiceChip(
+                label: Text(tr(english, arabicName)),
+                selected: accent == parseColor(hex),
+                selectedColor: parseColor(hex).withValues(alpha: 0.25),
+                avatar: Icon(Icons.circle, color: parseColor(hex), size: 18),
+                onSelected: (_) => setState(() => accent = parseColor(hex)),
               ),
           ],
         ),
@@ -1407,6 +1544,20 @@ class _NexusAppState extends State<NexusApp> {
           'pdf': 'application/pdf',
         }[ext] ??
         'application/octet-stream';
+  }
+
+  Future<void> openMediaLink(String text) async {
+    final uri = findSupportedMediaLink(text);
+    if (uri == null) return;
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        notice(
+          tr('Could not open this music link.', 'تعذر فتح رابط الموسيقى.'),
+        );
+      }
+    } catch (error) {
+      notice(error);
+    }
   }
 
   Future<void> pickAttachment() async {

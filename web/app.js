@@ -8,6 +8,7 @@ import { createCreatorUI } from './creators-ui.js';
 import { createGamingUI } from './gaming-ui.js';
 import { createAutomationUI } from './automations-ui.js';
 import { createOutbox } from './outbox.js';
+import { findMediaLink } from './media-links.js';
 
 const outbox=createOutbox(localStorage);
 const key = 'nexus.workspace.v1';
@@ -114,6 +115,8 @@ const arabicUI={
   'Search people':'البحث عن أشخاص','No matching people.':'لا يوجد أشخاص مطابقون.',
   'Recent messages':'الرسائل الأخيرة',
   'Add audio files':'إضافة ملفات صوتية','Workspace audio':'صوتيات مساحة العمل',
+  'Accent color':'لون الواجهة','Violet':'بنفسجي','Blue':'أزرق','Teal':'فيروزي','Green':'أخضر',
+  'Orange':'برتقالي','Rose':'وردي','Current color':'اللون الحالي',
   'Queue':'قائمة التشغيل','Play':'تشغيل','Pause':'إيقاف مؤقت','Next':'التالي',
   'Loop queue':'تكرار القائمة','No tracks queued.':'لا توجد مقاطع في القائمة.',
   'Local playback. Add your own audio files or audio shared in the workspace.':'تشغيل محلي. أضف ملفاتك الصوتية أو الصوتيات المشتركة في مساحة العمل.',
@@ -263,6 +266,38 @@ function select(options, value) {
   for (const [v,label] of options) { const o = el('option','',ui(label)); o.value = v; n.append(o); }
   n.value = value; return n;
 }
+const themeColors = [
+  ['Violet','#8274f5'],['Blue','#3b82f6'],['Teal','#14b8a6'],
+  ['Green','#22a06b'],['Orange','#f08c46'],['Rose','#e85d9e']
+];
+function themeColorPicker(value, onChange) {
+  const root=el('div','theme-colors'), buttons=[];
+  const known=themeColors.some(([,hex])=>hex.toLowerCase()===String(value).toLowerCase());
+  const options=known?themeColors:[['Current color',value],...themeColors];
+  let selected=value;
+  const update=next=>{
+    if(!buttons.some(([hex])=>hex.toLowerCase()===String(next).toLowerCase())) {
+      const button=btn('Current color','theme-color-choice',()=>update(next),'Current color');
+      button.style.setProperty('--swatch',next);
+      root.prepend(button);buttons.unshift([next,button]);
+    }
+    selected=next;
+    for(const [hex,button] of buttons) {
+      const active=hex.toLowerCase()===String(next).toLowerCase();
+      button.setAttribute('aria-pressed',String(active));
+      button.classList.toggle('selected',active);
+    }
+    onChange(next);
+  };
+  for(const [name,hex] of options) {
+    const button=btn(name,'theme-color-choice',()=>update(hex),name);
+    button.style.setProperty('--swatch',hex);
+    button.setAttribute('aria-pressed',String(hex.toLowerCase()===String(selected).toLowerCase()));
+    if(hex.toLowerCase()===String(selected).toLowerCase())button.classList.add('selected');
+    buttons.push([hex,button]);root.append(button);
+  }
+  return {element:root,get value(){return selected;},setValue:update};
+}
 function channelDialog(kind) {
   const form = el('form'), name = input(), error = el('p','error');
   name.required = true; name.maxLength = 40;
@@ -377,6 +412,22 @@ function renderChat(feed,main,channel) {
     row.dataset.message=m.id;
     meta.append(el('strong','',m.author),el('span','time',date.toLocaleTimeString(state.language,{hour:'2-digit',minute:'2-digit'})));
     body.append(meta,el('p','text',m.text));
+    const media=findMediaLink(m.text);
+    if(media) {
+      const card=el('div','media-embed '+media.ratio);
+      if(media.external) {
+        const link=el('a','external-media-link',ui('Open Spotify player'));
+        link.href=media.src;link.target='_blank';link.rel='noopener noreferrer';
+        card.append(link);
+      } else {
+        const frame=el('iframe');
+        frame.src=media.src;frame.title=media.title;frame.loading='lazy';
+        frame.referrerPolicy='strict-origin-when-cross-origin';
+        frame.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+        frame.allowFullscreen=true;card.append(frame);
+      }
+      body.append(card);
+    }
     for(const a of m.attachments || []) {
       const url='/api/attachments/'+a.id;
       if(['image/png','image/jpeg','image/gif','image/webp'].includes(a.mime)) {
@@ -639,13 +690,14 @@ function renderPanel(feed) {
     panel.append(btn('Create theme','tool',()=>themeEditor()),btn('Create bot','tool',()=>botEditor()),
       btn('Creator profile','tool',()=>creatorUI.editProfile()));
   } else if (page==='settings' || page==='build') {
-    const form=el('form','card'), brand=input(state.brand), accent=input(state.accent), theme=select([['dark','Dark'],['light','Light']],state.theme), lang=select([['en','English'],['ar','العربية']],state.language);
+    const form=el('form','card'), brand=input(state.brand), theme=select([['dark','Dark'],['light','Light']],state.theme), lang=select([['en','English'],['ar','العربية']],state.language);
+    const accents=themeColorPicker(state.accent,()=>{});
     const displayName=input(state.displayName);displayName.maxLength=40;
-    accent.type='color'; brand.maxLength=24; brand.required=true;
+    brand.maxLength=24; brand.required=true;
     if(page==='build') form.append(el('p','sub',ui('Customize this local workspace branding. Export the configuration to reuse it.')));
     if(page==='settings') form.append(field('Display name',displayName));
-    form.append(field('Workspace name',brand),field('Accent',accent),field(t('theme'),theme),field(t('language'),lang),btn('Save / حفظ','primary',()=>form.requestSubmit()));
-    form.onsubmit=e=>{e.preventDefault();Object.assign(state,{displayName:displayName.value.trim() || state.displayName,brand:brand.value.trim() || 'NEXUS',accent:accent.value,theme:theme.value,language:lang.value});save();render();};
+    form.append(field('Workspace name',brand),field('Accent color',accents.element),field(t('theme'),theme),field(t('language'),lang),btn('Save / حفظ','primary',()=>form.requestSubmit()));
+    form.onsubmit=e=>{e.preventDefault();Object.assign(state,{displayName:displayName.value.trim() || state.displayName,brand:brand.value.trim() || 'NEXUS',accent:accents.value,theme:theme.value,language:lang.value});save();render();};
     panel.append(form);
     if(page==='settings' && localStorage.getItem('nexus.previous-local.v1')) {
       const backup=el('div','card');
@@ -716,12 +768,13 @@ function downloadJson(value,name) {
 }
 function themeEditor(existing={}) {
   const form=el('form'), name=input(existing.name || ''), version=input(existing.version || '1.0.0'),
-    accent=input(existing.accent || '#8274f5'), mode=select([['dark','Dark'],['light','Light']],existing.mode || 'dark'),
+    mode=select([['dark','Dark'],['light','Light']],existing.mode || 'dark'),
     description=input(existing.description || ''), error=el('p','error');
-  accent.type='color';name.maxLength=40;description.maxLength=240;
+  const accents=themeColorPicker(existing.accent || '#8274f5',()=>{});
+  name.maxLength=40;description.maxLength=240;
   const manifest=()=>parseThemeManifest({id:existing.id,name:name.value,version:version.value,
-    accent:accent.value,mode:mode.value,description:description.value,author:state.displayName});
-  form.append(field('Theme name',name),field('Version',version),field('Accent',accent),field('Mode',mode),
+    accent:accents.value,mode:mode.value,description:description.value,author:state.displayName});
+  form.append(field('Theme name',name),field('Version',version),field('Accent color',accents.element),field('Mode',mode),
     field('Description',description),error);
   const actions=el('div','row');
   actions.append(btn('Publish','primary',async()=>{
@@ -735,7 +788,7 @@ function themeEditor(existing={}) {
     try {
       if(!file.files[0])return;
       const theme=parseThemeManifest(JSON.parse(await file.files[0].text()));
-      existing=theme;name.value=theme.name;version.value=theme.version;accent.value=theme.accent;
+      existing=theme;name.value=theme.name;version.value=theme.version;accents.setValue(theme.accent);
       mode.value=theme.mode;description.value=theme.description;
     } catch(ex){error.textContent=ex.message;}
   };

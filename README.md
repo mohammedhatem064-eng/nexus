@@ -43,10 +43,12 @@ Restart the Node server after the build. Open http://127.0.0.1:3000/client/.
 - Saved messages and a searchable participant directory with favorites.
 - A local music bot with an audio queue, playback controls and /music commands.
 - A shared music queue for audio attachments, with synchronized listening in the browser and Flutter clients.
+- Spotify and YouTube links show an official in-chat player in the web client and a one-tap open button in Flutter. Playback starts after a user taps the platform player or button.
 - A built-in workspace assistant responds to /assistant help, /assistant channels and /assistant music.
 - An illustrated workspace background and installable web manifest.
 - Browser saves and favorites persist in that browser. Flutter saves and favorites last for the current session.
 - Theme and bot editors with JSON import and export.
+- Pick interface colors from named swatches in settings and theme editors, without entering hex codes.
 - Branding preferences and a source distribution generator. The Flutter client also includes a developer studio and notification view.
 - English and partial Arabic interface support.
 
