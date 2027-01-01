@@ -7,7 +7,7 @@ export function defaultConfig() {
     application:{id:'nexus.workspace', version:'0.6.0-dev'},
     compatibility:{min:'0.5.0',max:'0.6.0'},
     branding:{name:'NEXUS', language:'en'},
-    theme:{mode:'dark', accent:'#8274f5'},
+    theme:{mode:'dark',accent:'#8274f5',background:'#11131b',panel:'#191c27',bubble:'#222633',border:'#2c303e',shape:'soft',motion:'subtle'},
     modules:[...MODULES], plugins:[],
     api:{endpoints:{workspace:'/api/workspace'}},
     integrations:[], flags:{workspaceOS:true}
@@ -37,6 +37,17 @@ export function validateConfig(input) {
   if(!['en','ar'].includes(language)) throw new Error('Unsupported language.');
   const mode=v.theme?.mode, accent=v.theme?.accent;
   if(!['dark','light'].includes(mode) || !/^#[0-9a-f]{6}$/i.test(accent)) throw new Error('Invalid theme.');
+  const themeDefaults=mode==='dark'
+    ? {background:'#11131b',panel:'#191c27',bubble:'#222633',border:'#2c303e'}
+    : {background:'#f5f6fb',panel:'#ffffff',bubble:'#e9eaf5',border:'#d8dbe8'};
+  const theme={mode,accent:accent.toLowerCase(),shape:v.theme.shape || 'soft',motion:v.theme.motion || 'subtle'};
+  if(!['square','soft','round'].includes(theme.shape) || !['off','subtle','lively'].includes(theme.motion))
+    throw new Error('Invalid theme style.');
+  for(const key of Object.keys(themeDefaults)) {
+    const color=v.theme[key] ?? themeDefaults[key];
+    if(!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Invalid theme color.');
+    theme[key]=color.toLowerCase();
+  }
   const modules=[...new Set(list(v.modules,'Modules',32))];
   if(modules.some(x=>!MODULES.includes(x))) throw new Error('Unknown module.');
   if(!modules.includes('chat')) throw new Error('Chat is required.');
@@ -69,7 +80,7 @@ export function validateConfig(input) {
   if(compare(min,max)>0)throw new Error('Invalid compatibility range.');
   return {format:'nexus.config',schemaVersion:2,
     application:{id:text(v.application?.id,'Application ID',80),version:text(v.application?.version,'Application version',32)},
-    compatibility:{min:compatibility.min,max:compatibility.max},branding:{name,language},theme:{mode,accent},modules,plugins,api:{endpoints},integrations,flags};
+    compatibility:{min:compatibility.min,max:compatibility.max},branding:{name,language},theme,modules,plugins,api:{endpoints},integrations,flags};
 }
 export function makeMoment(command, now=Date.now(), id=globalThis.crypto.randomUUID()) {
   const hours=Number(command.hours ?? 24);

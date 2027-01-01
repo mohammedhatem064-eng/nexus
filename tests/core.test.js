@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialState, addChannel, addMessage, toggleReaction, addCommunity, selectCommunity, togglePin, addReply, parseBrandConfig, toggleSavedMessage } from '../web/core.js';
+import { initialState, addChannel, addMessage, toggleReaction, addCommunity, selectCommunity, togglePin, addReply, parseBrandConfig, parseThemeManifest, toggleSavedMessage } from '../web/core.js';
 import { createAppServer } from '../src/server.js';
 
 test('saved messages can be added and removed without changing the original list', () => {
@@ -53,7 +53,19 @@ test('replies and pins refer to existing messages', () => {
 test('branding configuration is normalized', () => {
   const config = parseBrandConfig({ brand:' Atlas ', accent:'#123abc', theme:'light', language:'ar' });
   assert.equal(config.brand, 'Atlas');
+  assert.equal(config.themeTokens.background,'#f5f6fb');
+  const imported=parseBrandConfig({brand:'Orbit',accent:'#123ABC',theme:'dark',language:'en',themeTokens:{background:'#101522',shape:'round',motion:'lively'}});
+  assert.equal(imported.accent,'#123abc');
+  assert.equal(imported.themeTokens.background,'#101522');
+  assert.equal(imported.themeTokens.shape,'round');
+  assert.equal(imported.themeTokens.motion,'lively');
+  assert.throws(()=>parseBrandConfig({brand:'Bad',accent:'#123abc',theme:'dark',language:'en',themeTokens:{background:'url(javascript:alert(1))'}}));
   assert.throws(() => parseBrandConfig({ brand:'' }));
+});
+test('theme manifests keep the editable color, shape and motion tokens',()=>{
+  const theme=parseThemeManifest({name:'Orbit',version:'1.0.0',accent:'#123ABC',mode:'dark',background:'#101522',panel:'#171e2e',bubble:'#232c41',border:'#35405b',shape:'round',motion:'lively'});
+  assert.deepEqual([theme.accent,theme.background,theme.shape,theme.motion],['#123abc','#101522','round','lively']);
+  assert.throws(()=>parseThemeManifest({name:'Bad',version:'1.0.0',accent:'#123abc',mode:'dark',shape:'giant'}));
 });
 test('local server serves application files', async () => {
   const server = createAppServer();

@@ -21,6 +21,8 @@ test('branded source distributions contain server security code and security wor
     for (const relative of [
       'src/server.js',
       'src/security.js',
+      'src/theme-import.js',
+      'tests/theme-import.test.js',
       'tests/security.test.js',
       'tests/source-distribution.test.js',
       'web/media-links.js',

@@ -9,6 +9,7 @@ import 'package:nexus_client/transport_base.dart';
 class FakeWorkspace implements WorkspaceTransport {
   final List<Map<String, dynamic>> messages = [];
   Map<String, dynamic>? lastCommand;
+  String? importedThemeUrl;
   int revision = 0;
   Map<String, dynamic> snapshot() => {
     'revision': revision,
@@ -46,6 +47,24 @@ class FakeWorkspace implements WorkspaceTransport {
   Future<String> upload(String name, String mime, List<int> bytes) async =>
       'attachment-1';
   @override
+  Future<Map<String, dynamic>> importTheme(String url) async {
+    importedThemeUrl = url;
+    return {
+      'name': 'Imported theme',
+      'version': '1.0.0',
+      'description': 'Imported from example.com',
+      'accent': '#3159cc',
+      'mode': 'dark',
+      'background': '#101522',
+      'panel': '#171e2e',
+      'bubble': '#232c41',
+      'border': '#35405b',
+      'shape': 'round',
+      'motion': 'subtle',
+    };
+  }
+
+  @override
   Future<Map<String, dynamic>> call(
     String action,
     Map<String, dynamic> body,
@@ -55,13 +74,15 @@ class FakeWorkspace implements WorkspaceTransport {
   @override
   Future<Map<String, dynamic>> send(Map<String, dynamic> command) async {
     lastCommand = command;
-    messages.add({
-      'id': 'm${++revision}',
-      'channel': command['channel'],
-      'author': 'Guest',
-      'authorId': command['actor'],
-      'text': command['text'],
-    });
+    if (command['type'] == 'message') {
+      messages.add({
+        'id': 'm${++revision}',
+        'channel': command['channel'],
+        'author': 'Guest',
+        'authorId': command['actor'],
+        'text': command['text'],
+      });
+    }
     return snapshot();
   }
 
@@ -237,6 +258,38 @@ void main() {
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
     expect(find.text('Apply'), findsOneWidget);
+  });
+
+  testWidgets('theme editor imports and publishes website style tokens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1100, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final workspace = FakeWorkspace();
+    await tester.pumpWidget(NexusApp(transportFactory: (_) => workspace));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Developer Studio'));
+    await tester.tap(find.text('Developer Studio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Theme editor'));
+    await tester.pumpAndSettle();
+    final urlField = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField &&
+          widget.decoration?.labelText == 'Website style URL',
+    );
+    await tester.enterText(urlField, 'https://example.com/design');
+    await tester.tap(find.byIcon(Icons.auto_awesome).first);
+    await tester.pumpAndSettle();
+    expect(workspace.importedThemeUrl, 'https://example.com/design');
+    await tester.tap(find.text('Publish'));
+    await tester.pumpAndSettle();
+    final manifest = workspace.lastCommand?['manifest'] as Map?;
+    expect(workspace.lastCommand?['type'], 'theme-publish');
+    expect(manifest?['background'], '#101522');
+    expect(manifest?['shape'], 'round');
   });
 
   testWidgets('mobile advanced tools open events, Drive and mini apps', (

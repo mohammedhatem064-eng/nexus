@@ -6,6 +6,7 @@
 - src/store.js stores communities, channels, messages, reactions, attachments, themes and bots in SQLite.
 - src/calls.js manages temporary call rooms and signaling streams.
 - web/core.js contains shared state operations and manifest parsers.
+- src/theme-import.js extracts bounded design tokens from a public website. Its HTTPS client pins a validated public IPv4 result, refuses redirects and private targets, and only reads same-origin stylesheets.
 - web/app.js and web/style.css implement the browser workspace.
 - web/calls.js manages browser WebRTC sessions.
 - apps/client contains the Flutter application and platform projects.
@@ -22,6 +23,8 @@ A call opens an event stream at /api/call-events. The client joins a room throug
 ## Extensions
 
 Theme manifests change colors and appearance. Bot manifests map a slash command to a text response. Installed bots respond on the server when a matching message is posted.
+
+Theme manifests can include background, panel, bubble and border colors, a corner shape, and a motion preset. Site imports return only these allowlisted tokens; NEXUS never loads remote CSS, scripts, fonts or images into the app.
 
 ## Limitations
 

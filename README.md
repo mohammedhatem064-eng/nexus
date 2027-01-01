@@ -49,6 +49,9 @@ Restart the Node server after the build. Open http://127.0.0.1:3000/client/.
 - Browser saves and favorites persist in that browser. Flutter saves and favorites last for the current session.
 - Theme and bot editors with JSON import and export.
 - Pick interface colors from named swatches in settings and theme editors, without entering hex codes.
+- Theme Studio includes original presets and can import color, corner and motion cues from a public website URL.
+- Paste a public HTTPS URL into Theme Studio to pick up its palette and style hints. Review and edit the result before publishing; NEXUS imports only validated color, corner and motion values.
+- Calls use a responsive participant stage with round camera-off portraits, visible microphone state and animated speaker rings.
 - Branding preferences and a source distribution generator. The Flutter client also includes a developer studio and notification view.
 - English and partial Arabic interface support.
 

@@ -116,6 +116,7 @@ class _NexusAppState extends State<NexusApp> {
   String screen = 'chat', brand = 'NEXUS';
   List<String> localThemes = [];
   Color accent = const Color(0xff8274f5);
+  Map<String, dynamic> themeTokens = {};
   List<Map<String, dynamic>> themes = [], bots = [];
   List<String> installedBots = [], installedThemes = [];
   final List<String> notifications = [];
@@ -215,6 +216,7 @@ class _NexusAppState extends State<NexusApp> {
             RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(theme['accent'] as String)) {
           accent = parseColor(theme['accent'] as String);
         }
+        themeTokens = {...defaultThemeTokens(light), ...theme};
         appliedDnaRevision = dnaRevision;
       }
       themes = rows(data['themes']);
@@ -503,8 +505,10 @@ class _NexusAppState extends State<NexusApp> {
     }
     final credentialsChanged =
         serverUser != nextUser || serverPassword != nextPassword;
+    final themeModeChanged = light != nextLight;
     setState(() {
       light = nextLight;
+      if (themeModeChanged) themeTokens = defaultThemeTokens(nextLight);
       arabic = nextArabic;
       accent = nextAccent;
       name = nextName.isEmpty ? name : nextName;
@@ -826,6 +830,30 @@ class _NexusAppState extends State<NexusApp> {
 
   Color parseColor(String value) =>
       Color(0xff000000 | int.parse(value.replaceFirst('#', ''), radix: 16));
+  Map<String, dynamic> defaultThemeTokens(bool isLight) => isLight
+      ? {
+          'background': '#f5f6fb',
+          'panel': '#ffffff',
+          'bubble': '#e9eaf5',
+          'border': '#d8dbe8',
+          'shape': 'soft',
+          'motion': 'subtle',
+        }
+      : {
+          'background': '#11131b',
+          'panel': '#191c27',
+          'bubble': '#222633',
+          'border': '#2c303e',
+          'shape': 'soft',
+          'motion': 'subtle',
+        };
+  Color themeColor(String key, Color fallback) {
+    final value = themeTokens[key];
+    return value is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(value)
+        ? parseColor(value)
+        : fallback;
+  }
+
   String get accentHex =>
       '#${(accent.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0')}';
   String screenTitle() => switch (screen) {
@@ -857,9 +885,14 @@ class _NexusAppState extends State<NexusApp> {
         version = TextEditingController(text: '1.0.0'),
         trigger = TextEditingController(text: '/hello'),
         response = TextEditingController(),
-        description = TextEditingController();
+        description = TextEditingController(),
+        siteUrl = TextEditingController();
     bool dark = true;
     String selectedAccent = '#8274f5';
+    String shape = 'soft', motion = 'subtle';
+    bool importing = false;
+    String? importError;
+    Map<String, dynamic> importedTokens = {};
     final result = await showDialog<Map<String, dynamic>>(
       context: uiContext,
       builder: (ctx) => StatefulBuilder(
@@ -903,6 +936,79 @@ class _NexusAppState extends State<NexusApp> {
                     ),
                   ),
                 ] else ...[
+                  TextField(
+                    controller: siteUrl,
+                    keyboardType: TextInputType.url,
+                    decoration: InputDecoration(
+                      labelText: tr('Website style URL', 'رابط الموقع'),
+                      hintText: 'https://example.com',
+                      suffixIcon: IconButton(
+                        tooltip: tr('Analyze website', 'حلّل الموقع'),
+                        onPressed: importing
+                            ? null
+                            : () async {
+                                update(() {
+                                  importing = true;
+                                  importError = null;
+                                });
+                                try {
+                                  final imported = await transport.importTheme(
+                                    siteUrl.text.trim(),
+                                  );
+                                  update(() {
+                                    title.text =
+                                        imported['name'] as String? ??
+                                        'Imported theme';
+                                    description.text =
+                                        imported['description'] as String? ??
+                                        '';
+                                    selectedAccent =
+                                        imported['accent'] as String? ??
+                                        selectedAccent;
+                                    dark = imported['mode'] != 'light';
+                                    shape =
+                                        imported['shape'] as String? ?? 'soft';
+                                    motion =
+                                        imported['motion'] as String? ??
+                                        'subtle';
+                                    importedTokens = imported;
+                                  });
+                                } catch (e) {
+                                  update(() => importError = '$e');
+                                } finally {
+                                  update(() => importing = false);
+                                }
+                              },
+                        icon: importing
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.auto_awesome),
+                      ),
+                    ),
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        importError ??
+                            tr(
+                              'Only public colors and style hints are imported.',
+                              'نستورد الألوان وملامح التصميم العامة فقط.',
+                            ),
+                        style: TextStyle(
+                          color: importError == null
+                              ? Theme.of(ctx).colorScheme.onSurfaceVariant
+                              : Theme.of(ctx).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Padding(
@@ -936,6 +1042,100 @@ class _NexusAppState extends State<NexusApp> {
                     value: dark,
                     onChanged: (v) => update(() => dark = v),
                   ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(tr('Corner style', 'شكل الزوايا')),
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      for (final (label, ar, value) in [
+                        ('Square', 'مربّع', 'square'),
+                        ('Soft', 'ناعم', 'soft'),
+                        ('Round', 'دائري', 'round'),
+                      ])
+                        ChoiceChip(
+                          label: Text(tr(label, ar)),
+                          selected: shape == value,
+                          onSelected: (_) => update(() => shape = value),
+                        ),
+                    ],
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(tr('Motion', 'الحركة')),
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      for (final (label, ar, value) in [
+                        ('Off', 'بدون حركة', 'off'),
+                        ('Subtle', 'هادئة', 'subtle'),
+                        ('Lively', 'حيوية', 'lively'),
+                      ])
+                        ChoiceChip(
+                          label: Text(tr(label, ar)),
+                          selected: motion == value,
+                          onSelected: (_) => update(() => motion = value),
+                        ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: AnimatedContainer(
+                      duration: motion == 'off'
+                          ? Duration.zero
+                          : Duration(
+                              milliseconds: motion == 'lively' ? 260 : 150,
+                            ),
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: parseColor(
+                          importedTokens['panel'] as String? ??
+                              defaultThemeTokens(!dark)['panel'] as String,
+                        ),
+                        borderRadius: BorderRadius.circular(switch (shape) {
+                          'square' => 4,
+                          'round' => 22,
+                          _ => 14,
+                        }),
+                        border: Border.all(
+                          color: parseColor(
+                            importedTokens['border'] as String? ??
+                                defaultThemeTokens(!dark)['border'] as String,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: parseColor(selectedAccent),
+                            child: const Icon(
+                              Icons.auto_awesome,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              title.text.isEmpty
+                                  ? tr('Theme preview', 'معاينة المظهر')
+                                  : title.text,
+                              style: Theme.of(ctx).textTheme.titleMedium,
+                            ),
+                          ),
+                          FilledButton(
+                            onPressed: null,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: parseColor(selectedAccent),
+                            ),
+                            child: Text(tr('Open', 'افتح')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -956,6 +1156,20 @@ class _NexusAppState extends State<NexusApp> {
                 } else ...{
                   'accent': selectedAccent,
                   'mode': dark ? 'dark' : 'light',
+                  'background':
+                      importedTokens['background'] ??
+                      defaultThemeTokens(!dark)['background'],
+                  'panel':
+                      importedTokens['panel'] ??
+                      defaultThemeTokens(!dark)['panel'],
+                  'bubble':
+                      importedTokens['bubble'] ??
+                      defaultThemeTokens(!dark)['bubble'],
+                  'border':
+                      importedTokens['border'] ??
+                      defaultThemeTokens(!dark)['border'],
+                  'shape': shape,
+                  'motion': motion,
                 },
               }),
               child: Text(tr('Publish', 'نشر')),
@@ -964,7 +1178,8 @@ class _NexusAppState extends State<NexusApp> {
         ),
       ),
     );
-    for (final c in [title, version, trigger, response, description]) {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    for (final c in [title, version, trigger, response, description, siteUrl]) {
       c.dispose();
     }
     if (result != null && mounted)
@@ -985,11 +1200,34 @@ class _NexusAppState extends State<NexusApp> {
               !['en', 'ar'].contains(data['language'])) {
             throw const FormatException('Invalid configuration');
           }
+          final importedTokens = Map<String, dynamic>.from(
+            data['themeTokens'] as Map? ?? const {},
+          );
+          final tokenDefaults = defaultThemeTokens(data['theme'] == 'light');
+          for (final key in ['background', 'panel', 'bubble', 'border']) {
+            final color = importedTokens[key] ?? tokenDefaults[key];
+            if (color is! String ||
+                !RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(color)) {
+              throw const FormatException('Invalid theme color');
+            }
+            importedTokens[key] = color.toLowerCase();
+          }
+          final importedShape =
+              importedTokens['shape'] ?? tokenDefaults['shape'];
+          final importedMotion =
+              importedTokens['motion'] ?? tokenDefaults['motion'];
+          if (!['square', 'soft', 'round'].contains(importedShape) ||
+              !['off', 'subtle', 'lively'].contains(importedMotion)) {
+            throw const FormatException('Invalid theme style');
+          }
+          importedTokens['shape'] = importedShape;
+          importedTokens['motion'] = importedMotion;
           setState(() {
             brand = data['brand'] as String;
             accent = parseColor(hex);
             light = data['theme'] == 'light';
             arabic = data['language'] == 'ar';
+            themeTokens = importedTokens;
           });
         } catch (e) {
           notice(e);
@@ -1366,6 +1604,7 @@ class _NexusAppState extends State<NexusApp> {
                       if (localThemes.contains(id)) {
                         accent = parseColor(theme['accent'] as String);
                         light = theme['mode'] == 'light';
+                        themeTokens = {...defaultThemeTokens(light), ...theme};
                       } else {
                         localThemes.add(id);
                       }
@@ -1457,7 +1696,10 @@ class _NexusAppState extends State<NexusApp> {
         SwitchListTile(
           title: Text(tr('Light theme', 'المظهر الفاتح')),
           value: light,
-          onChanged: (v) => setState(() => light = v),
+          onChanged: (v) => setState(() {
+            light = v;
+            themeTokens = defaultThemeTokens(v);
+          }),
         ),
         SwitchListTile(
           title: const Text('العربية'),
@@ -1485,6 +1727,62 @@ class _NexusAppState extends State<NexusApp> {
               ),
           ],
         ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(tr('Corner style', 'شكل الزوايا')),
+          ),
+        ),
+        Wrap(
+          spacing: 4,
+          children: [
+            for (final (en, ar, value) in [
+              ('Square', 'مربّع', 'square'),
+              ('Soft', 'ناعم', 'soft'),
+              ('Round', 'دائري', 'round'),
+            ])
+              ChoiceChip(
+                label: Text(tr(en, ar)),
+                selected: (themeTokens['shape'] ?? 'soft') == value,
+                onSelected: (_) => setState(() {
+                  themeTokens = {
+                    ...defaultThemeTokens(light),
+                    ...themeTokens,
+                    'shape': value,
+                  };
+                }),
+              ),
+          ],
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(tr('Motion', 'الحركة')),
+          ),
+        ),
+        Wrap(
+          spacing: 4,
+          children: [
+            for (final (en, ar, value) in [
+              ('Off', 'بدون حركة', 'off'),
+              ('Subtle', 'هادئة', 'subtle'),
+              ('Lively', 'حيوية', 'lively'),
+            ])
+              ChoiceChip(
+                label: Text(tr(en, ar)),
+                selected: (themeTokens['motion'] ?? 'subtle') == value,
+                onSelected: (_) => setState(() {
+                  themeTokens = {
+                    ...defaultThemeTokens(light),
+                    ...themeTokens,
+                    'motion': value,
+                  };
+                }),
+              ),
+          ],
+        ),
         Wrap(
           spacing: 8,
           children: [
@@ -1497,6 +1795,10 @@ class _NexusAppState extends State<NexusApp> {
                       'accent': accentHex,
                       'theme': light ? 'light' : 'dark',
                       'language': arabic ? 'ar' : 'en',
+                      'themeTokens': {
+                        ...defaultThemeTokens(light),
+                        ...themeTokens,
+                      },
                     }),
                   ),
                 );
@@ -1629,9 +1931,36 @@ class _NexusAppState extends State<NexusApp> {
     return MaterialApp(
       title: 'NEXUS',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: accent,
-          brightness: light ? Brightness.light : Brightness.dark,
+        colorScheme:
+            ColorScheme.fromSeed(
+              seedColor: accent,
+              brightness: light ? Brightness.light : Brightness.dark,
+            ).copyWith(
+              surface: themeColor(
+                'background',
+                light ? const Color(0xfff5f6fb) : const Color(0xff11131b),
+              ),
+              surfaceContainer: themeColor(
+                'panel',
+                light ? Colors.white : const Color(0xff191c27),
+              ),
+              surfaceContainerHigh: themeColor(
+                'bubble',
+                light ? const Color(0xffe9eaf5) : const Color(0xff222633),
+              ),
+              outline: themeColor(
+                'border',
+                light ? const Color(0xffd8dbe8) : const Color(0xff2c303e),
+              ),
+            ),
+        cardTheme: CardThemeData(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(switch (themeTokens['shape']) {
+              'square' => 2,
+              'round' => 24,
+              _ => 14,
+            }),
+          ),
         ),
         useMaterial3: true,
       ),

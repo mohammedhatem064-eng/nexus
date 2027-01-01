@@ -1,6 +1,6 @@
 import { initialState, selectCommunity, parseBrandConfig, parseThemeManifest, parseBotManifest, makeId, toggleSavedMessage } from './core.js';
 import defaults from './config.js';
-import { CallSession } from './calls.js';
+import { CallSession, VoiceActivityDetector } from './calls.js';
 import { MusicPlayer } from './music.js';
 import { createAdvancedUI } from './advanced-ui.js';
 import { createMiniUI } from './miniapps-ui.js';
@@ -31,7 +31,7 @@ let revision=-1, connected=false;
 let page = 'chat', query = '', navOpen = false, pendingFile=null;
 let revealMessage=null;
 let selectedPerson='';
-let call=null, callView=null;
+let call=null, callView=null, callDetector=null;
 const music=new MusicPlayer();
 const sharedAudio=new Audio();
 let sharedEnabled=false, sharedTrack=null;
@@ -117,6 +117,14 @@ const arabicUI={
   'Add audio files':'إضافة ملفات صوتية','Workspace audio':'صوتيات مساحة العمل',
   'Accent color':'لون الواجهة','Violet':'بنفسجي','Blue':'أزرق','Teal':'فيروزي','Green':'أخضر',
   'Orange':'برتقالي','Rose':'وردي','Current color':'اللون الحالي',
+  'Corner style':'شكل الزوايا','Square':'مربّع','Soft':'ناعم','Round':'دائري',
+  'Motion':'الحركة','Off':'بدون حركة','Subtle':'هادئة','Lively':'حيوية',
+  'Import a site style':'استيراد طابع موقع','Public HTTPS URL':'رابط HTTPS عام',
+  'Analyze website':'حلّل الموقع','Analyzing…':'جارٍ تحليل الموقع…',
+  'The importer reads public colors and style hints only.':'نستورد الألوان وملامح التنسيق العامة فقط.',
+  'Site style loaded. Adjust it in the preview, then publish.':'تم تحميل طابع الموقع. عدّله في المعاينة ثم انشره.',
+  'Open Spotify player':'افتح مشغل Spotify',
+  'Connected':'متصل','Connecting':'جارٍ الاتصال','Call ended':'انتهت المكالمة','Speaking':'يتحدث','Mic on':'الميكروفون مفتوح','Muted':'مكتوم','Call controls':'عناصر التحكم بالمكالمة',
   'Queue':'قائمة التشغيل','Play':'تشغيل','Pause':'إيقاف مؤقت','Next':'التالي',
   'Loop queue':'تكرار القائمة','No tracks queued.':'لا توجد مقاطع في القائمة.',
   'Local playback. Add your own audio files or audio shared in the workspace.':'تشغيل محلي. أضف ملفاتك الصوتية أو الصوتيات المشتركة في مساحة العمل.',
@@ -149,6 +157,7 @@ function receive(result) {
     const c=data.advanced.config;
     state.brand=c.branding.name;state.language=c.branding.language;
     state.theme=c.theme.mode;state.accent=c.theme.accent;
+    state.themeTokens={...defaultThemeTokens(c.theme.mode),...c.theme};
     state.appliedDnaRevision=data.advanced.configRevision;
   }
   advancedUI.refresh();
@@ -298,6 +307,16 @@ function themeColorPicker(value, onChange) {
   }
   return {element:root,get value(){return selected;},setValue:update};
 }
+function defaultThemeTokens(mode) {
+  return mode==='dark'
+    ? {background:'#11131b',panel:'#191c27',bubble:'#222633',border:'#2c303e',shape:'soft',motion:'subtle'}
+    : {background:'#f5f6fb',panel:'#ffffff',bubble:'#e9eaf5',border:'#d8dbe8',shape:'soft',motion:'subtle'};
+}
+function applyTheme(theme) {
+  state.theme=theme.mode;state.accent=theme.accent;
+  state.themeTokens={...defaultThemeTokens(theme.mode),...theme};
+  save();render();
+}
 function channelDialog(kind) {
   const form = el('form'), name = input(), error = el('p','error');
   name.required = true; name.maxLength = 40;
@@ -332,6 +351,14 @@ function render() {
   document.documentElement.dir = state.language === 'ar' ? 'rtl' : 'ltr';
   document.body.className = state.theme === 'light' ? 'light' : '';
   document.documentElement.style.setProperty('--accent',state.accent);
+  const tokens=state.themeTokens || {};
+  for(const [key,property] of [['background','--bg'],['panel','--panel'],['bubble','--bubble'],['border','--line']]) {
+    if(/^#[0-9a-f]{6}$/i.test(tokens[key] || '')) {
+      document.documentElement.style.setProperty(property,tokens[key]);document.body.style.setProperty(property,tokens[key]);
+    } else {document.documentElement.style.removeProperty(property);document.body.style.removeProperty(property);}
+  }
+  document.documentElement.dataset.shape=['square','soft','round'].includes(tokens.shape)?tokens.shape:'soft';
+  document.documentElement.dataset.motion=['off','subtle','lively'].includes(tokens.motion)?tokens.motion:'subtle';
   const shell = el('div','shell'), rail = el('aside','rail'), side = el('aside','side' + (navOpen ? ' open' : ''));
   rail.append(el('div','mark',state.brand[0] || 'N'),el('div','divider'));
   for (const community of state.communities) {
@@ -493,32 +520,54 @@ function renderChat(feed,main,channel) {
 async function openCall(video) {
   if(call){if(!dialog.open)dialog.showModal();return;}
   callView=el('div','call-view');
-  const stage=el('div','call-stage'), controls=el('div','row'), error=el('p','error');
-  callView.append(stage,controls,error);
+  const stage=el('div','call-stage'), controls=el('div','call-controls'), error=el('p','error');
+  const header=el('div','call-header');
+  header.append(el('div','call-live-dot'),el('span','pill',ui('Connecting')),el('span','sub',state.channels.find(c=>c.id===state.active)?.name || ''));
+  callView.append(header,stage,controls,error);
   const update=()=>{
     if(!call)return;
+    header.children[1].textContent=ui(call.closed?'Call ended':call.local?'Connected':'Connecting');
     stage.replaceChildren();
-    const add=(label,stream,muted)=>{
-      const tile=el('div','call-tile'), v=el('video');v.autoplay=true;v.playsInline=true;v.muted=muted;v.srcObject=stream;
-      tile.append(v,el('div','sub',label));stage.append(tile);
+    const add=(id,label,stream,muted,audioStream=stream)=>{
+      callDetector?.watch(id,audioStream);
+      const speaking=callDetector?.isSpeaking(id) || false;
+      const tile=el('article','call-tile'+(speaking?' speaking':''));
+      const videoTrack=stream?.getVideoTracks().find(track=>track.readyState==='live'&&track.enabled&&!track.muted);
+      if(videoTrack) {
+        const v=el('video','call-video');v.autoplay=true;v.playsInline=true;v.muted=muted;v.srcObject=stream;tile.append(v);
+      } else {
+        const avatar=el('div','call-avatar');
+        const hue=[...id].reduce((sum,char)=>sum+char.charCodeAt(0),0)%360;
+        avatar.style.setProperty('--avatar-hue',String(hue));
+        avatar.append(el('span','',label==='You'?'Y':label.replace(/\D/g,'') || label.slice(0,1).toUpperCase()));
+        if(speaking)avatar.append(el('span','call-audio-wave','•••'));
+        tile.append(avatar);
+      }
+      const micOn=audioStream?.getAudioTracks().some(track=>track.enabled&&track.readyState==='live') || false;
+      const caption=el('div','call-caption');
+      caption.append(el('strong','',label),el('span','call-mic-state'+(micOn?'':' off'),
+        micOn?(speaking?ui('Speaking'):ui('Mic on')):ui('Muted')));
+      tile.append(caption);stage.append(tile);
     };
-    if(call.local)add('You',call.screen || call.local,true);
-    for(const [peer,stream] of call.remote)add('Participant '+peer.slice(0,4),stream,false);
+    if(call.local)add('local','You',call.screen || call.local,true,call.local);
+    let participant=1;
+    for(const [peer,stream] of call.remote)add(peer,'Participant '+participant++,stream,false);
     controls.replaceChildren(
       btn(call.local?.getAudioTracks()[0]?.enabled?'Mute':'Unmute','tool',()=>call.mute()),
       btn('Camera','tool',()=>call.video().catch(e=>error.textContent=e.message)),
       btn(call.screen?'Stop sharing':'Share screen','tool',()=>call.share().catch(e=>error.textContent=e.message)),
       btn('Leave','primary',endCall));
   };
+  callDetector=new VoiceActivityDetector(update);
   call=new CallSession(state.active,update,e=>{error.textContent=e.message;});
   dialog.replaceChildren(el('h2','','Call · '+(state.channels.find(c=>c.id===state.active)?.name || '')),callView);
   dialog.oncancel=e=>{e.preventDefault();endCall();};
   dialog.showModal();
   try {await call.start(video);update();}
-  catch(e){error.textContent=e.message;call=null;controls.replaceChildren(btn('Close','tool',()=>dialog.close()));}
+  catch(e){error.textContent=e.message;call=null;callDetector?.stop();callDetector=null;controls.replaceChildren(btn('Close','tool',()=>dialog.close()));}
 }
 async function endCall() {
-  const current=call;call=null;dialog.close();dialog.oncancel=null;
+  const current=call;call=null;callDetector?.stop();callDetector=null;dialog.close();dialog.oncancel=null;
   if(current)await current.close();
 }
 async function uploadFile(file) {
@@ -671,7 +720,7 @@ function renderPanel(feed) {
       card.lastChild.style.background=theme.accent;
       const actions=el('div','row');
       if(installed) {
-        actions.append(btn('Apply','primary',()=>{state.accent=theme.accent;state.theme=theme.mode;save();render();}),
+        actions.append(btn('Apply','primary',()=>applyTheme(theme)),
           btn('Remove','tool',()=>{state.installedThemes=state.installedThemes.filter(id=>id!==theme.id);save();render();}));
       } else actions.append(btn('Install','primary',()=>{state.installedThemes.push(theme.id);save();render();}));
       actions.append(btn('Export','tool',()=>downloadJson(theme,theme.name+'.json')));
@@ -691,13 +740,19 @@ function renderPanel(feed) {
       btn('Creator profile','tool',()=>creatorUI.editProfile()));
   } else if (page==='settings' || page==='build') {
     const form=el('form','card'), brand=input(state.brand), theme=select([['dark','Dark'],['light','Light']],state.theme), lang=select([['en','English'],['ar','العربية']],state.language);
+    const tokens=state.themeTokens || defaultThemeTokens(state.theme);
+    const shape=select([['square','Square'],['soft','Soft'],['round','Round']],tokens.shape || 'soft');
+    const motion=select([['off','Off'],['subtle','Subtle'],['lively','Lively']],tokens.motion || 'subtle');
     const accents=themeColorPicker(state.accent,()=>{});
     const displayName=input(state.displayName);displayName.maxLength=40;
     brand.maxLength=24; brand.required=true;
     if(page==='build') form.append(el('p','sub',ui('Customize this local workspace branding. Export the configuration to reuse it.')));
     if(page==='settings') form.append(field('Display name',displayName));
-    form.append(field('Workspace name',brand),field('Accent color',accents.element),field(t('theme'),theme),field(t('language'),lang),btn('Save / حفظ','primary',()=>form.requestSubmit()));
-    form.onsubmit=e=>{e.preventDefault();Object.assign(state,{displayName:displayName.value.trim() || state.displayName,brand:brand.value.trim() || 'NEXUS',accent:accents.value,theme:theme.value,language:lang.value});save();render();};
+    form.append(field('Workspace name',brand),field('Accent color',accents.element),field(t('theme'),theme),
+      field('Corner style',shape),field('Motion',motion),field(t('language'),lang),btn('Save / حفظ','primary',()=>form.requestSubmit()));
+    form.onsubmit=e=>{e.preventDefault();const changedMode=theme.value!==state.theme;
+      Object.assign(state,{displayName:displayName.value.trim() || state.displayName,brand:brand.value.trim() || 'NEXUS',accent:accents.value,theme:theme.value,language:lang.value,
+        themeTokens:{...(changedMode?defaultThemeTokens(theme.value):tokens),shape:shape.value,motion:motion.value}});save();render();};
     panel.append(form);
     if(page==='settings' && localStorage.getItem('nexus.previous-local.v1')) {
       const backup=el('div','card');
@@ -710,7 +765,7 @@ function renderPanel(feed) {
     }
     if(page==='build') {
       const card=el('div','card'); card.append(el('h3','',ui('Configuration')),btn('Export configuration','tool',()=>{
-        const data={brand:state.brand,accent:state.accent,theme:state.theme,language:state.language};
+        const data={brand:state.brand,accent:state.accent,theme:state.theme,language:state.language,themeTokens:state.themeTokens};
         const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
         const a=el('a');a.href=url;a.download='nexus-config.json';a.click();URL.revokeObjectURL(url);
       }));
@@ -769,13 +824,47 @@ function downloadJson(value,name) {
 function themeEditor(existing={}) {
   const form=el('form'), name=input(existing.name || ''), version=input(existing.version || '1.0.0'),
     mode=select([['dark','Dark'],['light','Light']],existing.mode || 'dark'),
+    shape=select([['square','Square'],['soft','Soft'],['round','Round']],existing.shape || 'soft'),
+    motion=select([['off','Off'],['subtle','Subtle'],['lively','Lively']],existing.motion || 'subtle'),
     description=input(existing.description || ''), error=el('p','error');
-  const accents=themeColorPicker(existing.accent || '#8274f5',()=>{});
+  let refreshPreview=()=>{};
+  const accents=themeColorPicker(existing.accent || '#8274f5',()=>refreshPreview());
   name.maxLength=40;description.maxLength=240;
+  const preview=el('div','theme-preview'), previewTitle=el('strong','','NEXUS'), previewText=el('span','','A fresh look for your workspace'), previewButton=el('span','theme-preview-button','Open room');
+  preview.append(el('div','theme-preview-brand','✦'),el('div','theme-preview-copy',undefined),previewButton);
+  preview.children[1].append(previewTitle,previewText);
+  refreshPreview=()=>{
+    const base=defaultThemeTokens(mode.value);
+    const values={...base,...existingTokens(),accent:accents.value,shape:shape.value,motion:motion.value};
+    for(const [key,value] of Object.entries(values))if(['background','panel','bubble','border','accent'].includes(key))preview.style.setProperty('--preview-'+key,value);
+    preview.dataset.shape=shape.value;preview.dataset.motion=motion.value;
+  };
+  mode.onchange=refreshPreview;shape.onchange=refreshPreview;motion.onchange=refreshPreview;
   const manifest=()=>parseThemeManifest({id:existing.id,name:name.value,version:version.value,
-    accent:accents.value,mode:mode.value,description:description.value,author:state.displayName});
+    accent:accents.value,mode:mode.value,shape:shape.value,motion:motion.value,
+    ...existingTokens(),description:description.value,author:state.displayName});
+  function existingTokens(){const base=existing.mode===mode.value?existing:defaultThemeTokens(mode.value);
+    return Object.fromEntries(['background','panel','bubble','border'].map(key=>[key,base[key] || defaultThemeTokens(mode.value)[key]]));}
+  const importUrl=input('');importUrl.type='url';importUrl.placeholder='https://example.com';importUrl.autocomplete='url';
+  const importStatus=el('p','sub',ui('The importer reads public colors and style hints only.'));
+  const importButton=btn('Analyze website','tool',async()=>{
+    error.textContent='';importStatus.textContent=ui('Analyzing…');importButton.disabled=true;
+    try {
+      const response=await fetch('/api/themes/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:importUrl.value.trim()})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error || 'Unable to import this site.');
+      const theme=parseThemeManifest({...result.theme,author:state.displayName});
+      existing=theme;name.value=theme.name;version.value=theme.version;description.value=theme.description;
+      mode.value=theme.mode;shape.value=theme.shape;motion.value=theme.motion;accents.setValue(theme.accent);
+      importStatus.textContent=ui('Site style loaded. Adjust it in the preview, then publish.');
+    } catch(ex){error.textContent=ex.message;importStatus.textContent='';}
+    finally {importButton.disabled=false;}
+  });
+  const importCard=el('div','site-import-card');
+  importCard.append(el('h3','',ui('Import a site style')),field('Public HTTPS URL',importUrl),importButton,importStatus);
   form.append(field('Theme name',name),field('Version',version),field('Accent color',accents.element),field('Mode',mode),
-    field('Description',description),error);
+    field('Corner style',shape),field('Motion',motion),field('Description',description),
+    el('h3','',ui('Theme preview')),preview,importCard,error);
+  refreshPreview();
   const actions=el('div','row');
   actions.append(btn('Publish','primary',async()=>{
     try {const theme=manifest();await command('theme-publish',{manifest:theme});dialog.close();go('market');}
@@ -788,8 +877,8 @@ function themeEditor(existing={}) {
     try {
       if(!file.files[0])return;
       const theme=parseThemeManifest(JSON.parse(await file.files[0].text()));
-      existing=theme;name.value=theme.name;version.value=theme.version;accents.setValue(theme.accent);
-      mode.value=theme.mode;description.value=theme.description;
+      existing=theme;name.value=theme.name;version.value=theme.version;description.value=theme.description;
+      accents.setValue(theme.accent);mode.value=theme.mode;shape.value=theme.shape;motion.value=theme.motion;refreshPreview();
     } catch(ex){error.textContent=ex.message;}
   };
   actions.append(btn('Import JSON','tool',()=>file.click()),file);form.append(actions);

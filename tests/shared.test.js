@@ -100,12 +100,15 @@ test('attachments can be sent and retrieved with a message', async () => {
 test('published theme manifests persist and can be updated', () => {
   const store=createStore();
   try {
-    const manifest={id:'test-theme',name:'Forest',version:'1.0.0',accent:'#228855',mode:'dark',description:'Green'};
+    const manifest={id:'test-theme',name:'Forest',version:'1.0.0',accent:'#228855',mode:'dark',background:'#112233',panel:'#223344',bubble:'#334455',border:'#445566',shape:'round',motion:'lively',description:'Green'};
     store.apply({type:'theme-publish',name:'Sam',manifest});
     store.apply({type:'theme-publish',name:'Sam',manifest:{...manifest,version:'1.1.0'}});
     const theme=store.read().data.themes.find(t=>t.id==='test-theme');
     assert.equal(theme.version,'1.1.0');
     assert.equal(theme.author,'Sam');
+    assert.equal(theme.background,'#112233');
+    assert.equal(theme.shape,'round');
+    assert.equal(theme.motion,'lively');
     assert.throws(()=>store.apply({type:'theme-publish',manifest:{name:'Invalid'}}));
   } finally { store.close(); }
 });

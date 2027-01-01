@@ -12,6 +12,8 @@ GET /api/workspace returns a revision and data containing communities, channels,
 
 GET /api/events streams revision numbers as server-sent events.
 
+POST /api/themes/import accepts `{ "url": "https://public.example" }` and returns `{ "theme": ... }` with validated palette, mode, shape and motion tokens. It only imports public HTTPS pages, resolves public IPv4 addresses, reads a bounded page and same-origin CSS, and never executes imported CSS or JavaScript. Requests are rate limited per connection.
+
 ## Commands
 
 POST /api/commands accepts a JSON object with type and fields for the operation.

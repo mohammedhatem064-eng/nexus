@@ -10,6 +10,7 @@
 - Local extractive summaries, optional Ollama-backed assistant/translation flows, portable `nexus.config` validation/import/export/rollback, floating panels and workspace presets.
 - Local creator profiles and reviews for existing themes and bots, local operations metrics and SQLite backup verification.
 - Theme and declarative command-bot marketplace, music queue, branding tools, source-distribution generator, Docker Compose definition, desktop launcher and CI workflow.
+- Theme Studio with named palette choices, six presets, editable surface/shape/motion tokens, public-site style import, JSON configuration transfer, live previews, and browser/Flutter call participant visuals.
 - Shared HTTP Basic authentication for all routes in configured mode, a fail-closed check for unauthenticated non-loopback binds, baseline HTTP security headers and a per-IP failed-authentication limit of 10 attempts per five minutes.
 - Scheduled CodeQL analysis, pull request dependency review and Dependabot updates for GitHub Actions and npm metadata.
 
@@ -17,17 +18,16 @@
 
 ## Checks run for this update
 
-- Node.js `v24.24.0`: **47 tests passed** using `node --test tests/*.test.js`, including authentication, rate-limit and branded source-distribution checks.
-- Flutter `3.47.0` widget tests: **7 passed** using the local Flutter tool snapshot with `--no-pub`.
-- Full `flutter analyze`: **no issues found** with Flutter 3.47.0 / Dart 3.13.0. CI now pins this tested Flutter version rather than tracking the changing stable channel.
-- Flutter web release-mode build completed with `--base-href /client/`; the Node server returned the app shell, bootstrap script and compiled Dart bundle successfully at `/client/`.
-- Android debug APK built locally with Flutter 3.47.0 and JDK 21. `apksigner verify` passed (v2 scheme). This is a debug-signed sideload build, not a store release. It is ignored by Git and remains local; CI is configured to upload APK and web artifacts for 14 days after each successful run.
+- Node.js `v24.24.0`: **56 tests passed** using `node --test tests/*.test.js`, including theme token validation, public-site import, authentication, rate-limit and branded source-distribution checks.
+- Flutter `3.47.0` widget tests: **10 passed** with the local Flutter tool snapshot and `--no-pub`, including the website-style import and publish flow.
+- Full `dart analyze`: **no issues found** with Flutter 3.47.0 / Dart 3.13.0.
+- The preceding source version built the Flutter web app and Android debug APK. Web and APK builds for this theme and call increment are pending the hosted CI run.
 - The local Android configuration points to a complete official Flutter clone on D and a portable JDK 21. The debug APK rebuilt successfully after these paths were corrected.
 - Release signing is fail-closed: an unsigned release build was refused as expected. A release requires an owner-provided keystore and all four `NEXUS_ANDROID_*` signing values. The application ID still uses the Flutter template `com.example.nexus_client` and must be replaced with an owner-approved unique ID before store submission.
 - Gradle reports that `flutter_webrtc` still applies the legacy Kotlin Gradle Plugin. The debug build succeeds today, but the plugin needs a compatible release before a future Flutter upgrade.
 - Physical microphone, camera, screen-share and multi-device call sessions remain unverified. Docker execution and native iOS, macOS and Linux builds remain unverified.
 - Docker Compose validation could not run because Docker is not installed in this environment.
-- GitHub Actions on commit `c327b03`: Verify completed successfully and uploaded `nexus-web-build` and `nexus-android-debug-apk`; both artifacts expire after 14 days. Security checks completed successfully; dependency review was skipped because this was a push, not a pull request.
+- The preceding public source revision completed GitHub verification and uploaded `nexus-web-build` and `nexus-android-debug-apk`; these artifacts expire after 14 days. The workflow for this increment will run after it is pushed.
 
 ## Not implemented or externally blocked
 

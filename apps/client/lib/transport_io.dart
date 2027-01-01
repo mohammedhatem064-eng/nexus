@@ -66,6 +66,12 @@ class NativeTransport implements WorkspaceTransport {
   }
 
   @override
+  Future<Map<String, dynamic>> importTheme(String url) async {
+    final result = await request('/api/themes/import', {'url': url});
+    return Map<String, dynamic>.from(result['theme'] as Map);
+  }
+
+  @override
   Future<Map<String, dynamic>> call(String action, Map<String, dynamic> body) =>
       request('/api/calls/$action', body);
   @override

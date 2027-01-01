@@ -13,12 +13,12 @@ try {
   const raw=JSON.parse(await readFile(configPath,'utf8'));
   const dna=raw.format==='nexus.config'?validateConfig(raw):null;
   const config=dna?parseBrandConfig({brand:dna.branding.name,language:dna.branding.language,
-    theme:dna.theme.mode,accent:dna.theme.accent}):parseBrandConfig(raw);
+    theme:dna.theme.mode,accent:dna.theme.accent,themeTokens:dna.theme}):parseBrandConfig(raw);
   const seed=dna || {...defaultConfig(),branding:{name:config.brand,language:config.language},
-    theme:{mode:config.theme,accent:config.accent}};
+    theme:{mode:config.theme,accent:config.accent,...config.themeTokens}};
   const root = fileURLToPath(new URL('../', import.meta.url)), target = resolve(destination);
   await mkdir(target);
-  const files = ['package.json','README.md','Dockerfile','compose.yaml','.dockerignore','.gitignore','src/server.js','src/security.js','src/store.js','src/calls.js','src/music.js','src/local-ai.js','tests/security.test.js','tests/local-ai.test.js','tests/outbox.test.js','tests/offline-shell.test.js','src/automations.js','web/automations-ui.js','src/gaming.js','web/gaming-ui.js','src/creators.js','web/creators-ui.js','src/miniapps.js','web/miniapps-core.js','web/miniapps-ui.js','src/advanced-store.js','src/operations.js','web/advanced-core.js','web/advanced-ui.js','web/index.html','web/app.js','web/core.js',
+  const files = ['package.json','README.md','Dockerfile','compose.yaml','.dockerignore','.gitignore','src/server.js','src/security.js','src/store.js','src/calls.js','src/music.js','src/theme-import.js','src/local-ai.js','tests/security.test.js','tests/local-ai.test.js','tests/outbox.test.js','tests/offline-shell.test.js','tests/theme-import.test.js','src/automations.js','web/automations-ui.js','src/gaming.js','web/gaming-ui.js','src/creators.js','web/creators-ui.js','src/miniapps.js','web/miniapps-core.js','web/miniapps-ui.js','src/advanced-store.js','src/operations.js','web/advanced-core.js','web/advanced-ui.js','web/index.html','web/app.js','web/core.js',
     'web/sw.js','web/outbox.js','web/style.css','web/config.js','web/default-dna.js','web/calls.js','web/music.js','web/media-links.js','web/nexus-bg.svg','web/manifest.webmanifest',
     'web/icon-192.png','web/icon-512.png','scripts/create-icons.ps1','desktop/NexusLauncher.cs','desktop/NEXUS.ico','desktop/README.md',
     'scripts/build.js','tests/core.test.js','tests/shared.test.js','tests/calls.test.js','tests/music.test.js','tests/advanced.test.js','tests/miniapps.test.js','tests/creators.test.js','tests/gaming.test.js','tests/automations.test.js','docs/ADVANCED.md',

@@ -7,6 +7,7 @@ import { createStore } from './store.js';
 import { createOperations } from './operations.js';
 import { createLocalAI } from './local-ai.js';
 import { createCallRooms } from './calls.js';
+import { importThemeFromUrl } from './theme-import.js';
 import { searchWorkspace } from '../web/advanced-core.js';
 import { assertSafeBinding, createAuthRateLimiter, isAuthorized, setSecurityHeaders, validateAuth } from './security.js';
 
@@ -51,11 +52,12 @@ function indexClientFiles() {
   }
   visit(clientRoot,'/client');return result;
 }
-export function createAppServer({ database = ':memory:', auth = null } = {}) {
+export function createAppServer({ database = ':memory:', auth = null, themeImporter = importThemeFromUrl } = {}) {
   auth = validateAuth(auth);
   const store = createStore(database), listeners = new Set(), calls=createCallRooms();
   const operations=createOperations(store.db,database), ai=createLocalAI();
   const authLimiter=createAuthRateLimiter();
+  const themeImportAttempts=new Map();
   const clientFiles=indexClientFiles();
   const server = createServer(async (req, res) => {
     setSecurityHeaders(res);
@@ -95,6 +97,27 @@ export function createAppServer({ database = ':memory:', auth = null } = {}) {
       return;
     }
     const path = (req.url || '/').split('?')[0];
+    if(path==='/api/themes/import' && req.method==='POST') {
+      const now=Date.now(), previous=themeImportAttempts.get(authKey) || 0;
+      if(now-previous<5000) {
+        res.writeHead(429,{'Content-Type':'application/json','Retry-After':'5','Cache-Control':'no-store'})
+          .end(JSON.stringify({error:'Wait a few seconds before importing another site.'}));return;
+      }
+      themeImportAttempts.set(authKey,now);
+      if(themeImportAttempts.size>500) {
+        for(const [key,time] of themeImportAttempts)if(now-time>600000)themeImportAttempts.delete(key);
+      }
+      try {
+        let body='';
+        for await(const chunk of req){body+=chunk;if(body.length>4096)throw new Error('Theme import request is too large.');}
+        const data=JSON.parse(body),theme=await themeImporter(data.url);
+        res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({theme}));
+      } catch(error) {
+        res.writeHead(400,{'Content-Type':'application/json','Cache-Control':'no-store'})
+          .end(JSON.stringify({error:error.message || 'Unable to import this site.'}));
+      }
+      return;
+    }
     if(path==='/api/operations' && req.method==='GET') {
       res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(operations.status()));return;
     }

@@ -1,3 +1,55 @@
+export function voiceLevel(samples) {
+  if (!samples?.length) return 0;
+  let energy=0;
+  for(const sample of samples) { const centered=(sample-128)/128;energy+=centered*centered; }
+  return Math.sqrt(energy/samples.length);
+}
+
+export class VoiceActivityDetector {
+  constructor(onChange) {
+    this.onChange=onChange;this.context=null;this.nodes=new Map();this.speaking=new Set();this.frame=0;
+  }
+  watch(id, stream) {
+    const track=stream?.getAudioTracks?.().find(item=>item.readyState==='live');
+    if(!track) {this.remove(id);return;}
+    if(this.nodes.get(id)?.track===track)return;
+    try {
+      this.remove(id);
+      const AudioContextClass=globalThis.AudioContext || globalThis.webkitAudioContext;
+      if(!AudioContextClass)return;
+      this.context ||= new AudioContextClass();
+      if(this.context.state==='suspended')this.context.resume().catch(()=>{});
+      const source=this.context.createMediaStreamSource(stream), analyser=this.context.createAnalyser();
+      analyser.fftSize=512;source.connect(analyser);
+      this.nodes.set(id,{track,source,analyser,samples:new Uint8Array(analyser.fftSize),lastVoice:0});
+      if(!this.frame)this.frame=requestAnimationFrame(()=>this.sample());
+    } catch {}
+  }
+  remove(id) {
+    const node=this.nodes.get(id);if(!node)return;
+    node.source.disconnect();this.nodes.delete(id);
+    if(this.speaking.delete(id))this.onChange();
+  }
+  sample() {
+    this.frame=0;const now=performance.now();let changed=false;
+    for(const [id,node] of this.nodes) {
+      if(node.track.readyState!=='live') {this.remove(id);continue;}
+      node.analyser.getByteTimeDomainData(node.samples);
+      if(node.track.enabled && voiceLevel(node.samples)>0.028)node.lastVoice=now;
+      const active=now-node.lastVoice<350,previous=this.speaking.has(id);
+      if(active!==previous) {if(active)this.speaking.add(id);else this.speaking.delete(id);changed=true;}
+    }
+    if(changed)this.onChange();
+    if(this.nodes.size)this.frame=requestAnimationFrame(()=>this.sample());
+  }
+  isSpeaking(id) { return this.speaking.has(id); }
+  stop() {
+    if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;
+    for(const node of this.nodes.values())node.source.disconnect();
+    this.nodes.clear();this.speaking.clear();this.context?.close().catch(()=>{});this.context=null;
+  }
+}
+
 export class CallSession {
   constructor(room, onChange, onError) {
     this.room=room;this.onChange=onChange;this.onError=onError;

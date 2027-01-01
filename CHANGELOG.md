@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added Theme Studio previews, named palette choices, shape and motion presets, and safe palette extraction from public HTTPS sites.
+- Added portable theme tokens to configuration import and export, plus Flutter website-style importing.
+- Updated call participant stages with circular portraits, microphone state and animated voice rings in the browser.
+
 ## 0.5.0
 
 - Added a local music bot with a queue and slash commands.
