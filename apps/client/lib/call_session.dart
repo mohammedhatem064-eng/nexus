@@ -213,7 +213,10 @@ class CallSession extends ChangeNotifier {
   void _rememberPeer(String id, Map<dynamic, dynamic> data) {
     final name = data['name'];
     if (name is String && name.trim().isNotEmpty) {
-      remoteNames[id] = name.trim().substring(0, name.trim().length.clamp(0, 40));
+      final cleanName = name.trim();
+      remoteNames[id] = cleanName.length > 40
+          ? cleanName.substring(0, 40)
+          : cleanName;
     }
     final rawAvatar = data['avatarUrl'];
     if (rawAvatar is String && rawAvatar.length <= 2048) {
