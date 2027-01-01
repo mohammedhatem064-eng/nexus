@@ -12,11 +12,15 @@ class CallSession extends ChangeNotifier {
   final Map<String, RTCPeerConnection> connections = {};
   final Map<String, RTCVideoRenderer> remote = {};
   final Map<String, List<RTCIceCandidate>> candidates = {};
+  final Map<String, String> remoteNames = {}, remoteAvatars = {};
+  final Set<String> speakingPeers = {};
   final RTCVideoRenderer localRenderer = RTCVideoRenderer();
   MediaStream? local, cameraStream, screen;
   StreamSubscription? events;
+  Timer? activityTimer;
   Future<void> queue = Future.value();
   bool closed = false, ready = false, muted = false, cameraOn = false;
+  bool localSpeaking = false, checkingActivity = false;
   String? error;
   CallSession(this.transport, this.room);
   void update() {
@@ -34,7 +38,11 @@ class CallSession extends ChangeNotifier {
     await transport.call(action, {'peer': peer, ...data});
   }
 
-  Future<void> start(bool video) async {
+  Future<void> start(
+    bool video, {
+    String displayName = 'Guest',
+    String? avatarUrl,
+  }) async {
     try {
       await localRenderer.initialize();
       local = await navigator.mediaDevices.getUserMedia({
@@ -65,7 +73,18 @@ class CallSession extends ChangeNotifier {
             },
           );
       await connected.future.timeout(const Duration(seconds: 15));
-      final result = await transport.call('join', {'peer': peer, 'room': room});
+      final result = await transport.call('join', {
+        'peer': peer,
+        'room': room,
+        'name': displayName,
+        'avatarUrl': avatarUrl,
+      });
+      for (final item in (result['participants'] as List? ?? const [])) {
+        if (item is Map) {
+          final id = item['peer'] as String?;
+          if (id != null) _rememberPeer(id, item);
+        }
+      }
       for (final id in (result['peers'] as List).cast<String>()) {
         final pc = await connection(id, true);
         final offer = await pc.createOffer();
@@ -76,6 +95,10 @@ class CallSession extends ChangeNotifier {
         });
       }
       ready = true;
+      activityTimer = Timer.periodic(
+        const Duration(milliseconds: 300),
+        (_) => _refreshVoiceActivity(),
+      );
       update();
     } catch (e) {
       fail(e);
@@ -132,8 +155,18 @@ class CallSession extends ChangeNotifier {
       await connections.remove(id)?.close();
       await remote.remove(id)?.dispose();
       candidates.remove(id);
+      remoteNames.remove(id);
+      remoteAvatars.remove(id);
+      speakingPeers.remove(id);
       update();
       return;
+    }
+    if (event['type'] == 'joined' || event['type'] == 'signal') {
+      _rememberPeer(id, event);
+      if (event['type'] == 'joined') {
+        update();
+        return;
+      }
     }
     if (event['type'] != 'signal') return;
     final pc = await connection(id, false);
@@ -174,6 +207,62 @@ class CallSession extends ChangeNotifier {
       } else {
         (candidates[id] ??= []).add(candidate);
       }
+    }
+  }
+
+  void _rememberPeer(String id, Map<dynamic, dynamic> data) {
+    final name = data['name'];
+    if (name is String && name.trim().isNotEmpty) {
+      remoteNames[id] = name.trim().substring(0, name.trim().length.clamp(0, 40));
+    }
+    final rawAvatar = data['avatarUrl'];
+    if (rawAvatar is String && rawAvatar.length <= 2048) {
+      final uri = Uri.tryParse(rawAvatar);
+      if (uri != null &&
+          uri.scheme == 'https' &&
+          uri.host.isNotEmpty &&
+          uri.userInfo.isEmpty) {
+        remoteAvatars[id] = uri.toString();
+      }
+    }
+  }
+
+  Future<void> _refreshVoiceActivity() async {
+    if (closed || checkingActivity || !ready) return;
+    checkingActivity = true;
+    final nextSpeaking = <String>{};
+    var nextLocalSpeaking = false;
+    try {
+      for (final entry in connections.entries) {
+        try {
+          final reports = await entry.value.getStats();
+          for (final report in reports) {
+            final values = report.values;
+            final kind = values['kind'] ?? values['mediaType'];
+            final level = values['audioLevel'];
+            if (kind != 'audio' || level is! num || level <= 0.04) continue;
+            if (report.type == 'inbound-rtp') {
+              nextSpeaking.add(entry.key);
+            } else if (report.type == 'media-source' ||
+                report.type == 'outbound-rtp') {
+              nextLocalSpeaking = true;
+            }
+          }
+        } catch (_) {
+          // Stats are optional on some WebRTC platform implementations.
+        }
+      }
+      if (closed) return;
+      if (!setEquals(speakingPeers, nextSpeaking) ||
+          localSpeaking != nextLocalSpeaking) {
+        speakingPeers
+          ..clear()
+          ..addAll(nextSpeaking);
+        localSpeaking = nextLocalSpeaking;
+        update();
+      }
+    } finally {
+      checkingActivity = false;
     }
   }
 
@@ -257,6 +346,10 @@ class CallSession extends ChangeNotifier {
   Future<void> finish() async {
     if (closed) return;
     closed = true;
+    activityTimer?.cancel();
+    activityTimer = null;
+    speakingPeers.clear();
+    localSpeaking = false;
     await events?.cancel();
     try {
       await post('leave', {});
