@@ -162,7 +162,7 @@ export function createAppServer({ database = ':memory:', auth = null, themeImpor
         let body='';for await(const chunk of req){body+=chunk;if(body.length>150000)throw new Error('Call message too large.');}
         const data=JSON.parse(body);
         let result;
-        if(path.endsWith('/join')) result=calls.join(data.peer,data.room);
+        if(path.endsWith('/join')) result=calls.join(data.peer,data.room,data.name,data.avatarUrl);
         else if(path.endsWith('/signal')) result=calls.signal(data.peer,data.to,data.payload);
         else if(path.endsWith('/leave')) { calls.leave(data.peer);result={ok:true}; }
         else throw new Error('Unknown call operation.');
