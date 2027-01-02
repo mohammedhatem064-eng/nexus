@@ -115,3 +115,7 @@ dialog:has(.call-view) { width:min(960px,95vw);max-height:92dvh; }
 .app-preview-pages{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
 .app-blueprint-preview h3{margin:5px 0}
 @media(max-width:680px){.code-editor{min-height:280px;font-size:12px}.studio-editor-card .row{align-items:stretch}.studio-editor-card .row>*{max-width:100%}}
+
+
+/* Initial workspace module preview surfaces */
+.module-preview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}.module-preview-tile{min-height:105px;border:1px solid var(--line);border-radius:10px;padding:13px;background:color-mix(in srgb,var(--panel) 92%,transparent)}.module-preview-tile p{margin:8px 0 0}.module-draft{display:block;width:100%;min-height:130px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text)}
