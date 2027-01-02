@@ -80,3 +80,8 @@ The current feature branch now includes a first working web slice:
 - New navigation entries for Developer Studio and App Builder.
 
 This is an implemented UI and local-project workflow, not a production IDE or AI code generator yet. There is no compiler, terminal, package manager, remote project sync, app code generation, publishing pipeline, or third-party service integration in this increment. The editor and saved blueprints use browser localStorage on the current browser profile.
+
+
+## Additional initial web module surfaces
+
+The branch also adds navigable preview surfaces for Social space, Video hub, Unified mail, Tasks, Calendar, Notes and Whiteboard. These are deliberately shallow UI scaffolds with sample feature tiles and a browser-local scratchpad. They do not provide server-backed posts, video hosting, email delivery, shared task synchronization, calendar invitations, collaborative editing or real-time whiteboarding. No desktop or Flutter files are changed by this increment. Runtime and integration validation has intentionally not been performed at the user's request; Codex should inspect, integrate and test these modules before enabling them for production users.
