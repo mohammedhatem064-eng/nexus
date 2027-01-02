@@ -104,3 +104,18 @@ dialog:has(.call-view) { width:min(960px,95vw);max-height:92dvh; }
 .call-controls { display:flex;justify-content:center;gap:9px;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--panel); }
 @keyframes nexus-speaking { 0% { transform:scale(.96);opacity:.9; } 100% { transform:scale(1.12);opacity:0; } }
 @media(max-width:600px) { .call-view { min-height:64vh; }.call-stage { grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;min-height:210px; }.call-tile { min-height:170px; }.call-controls { gap:4px;padding:6px; } }
+
+/* NEXUS Superplatform web modules */
+.studio-notice{border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:10px;padding:10px 12px;margin:12px 0;color:var(--muted)}
+.studio-editor-card{display:grid;gap:12px}
+.code-editor{display:block;width:100%;min-height:360px;resize:vertical;background:#0b0e16;color:#dce6ff;border:1px solid var(--line);border-radius:10px;padding:16px;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4;white-space:pre;overflow:auto;direction:ltr;text-align:left}
+.studio-output{min-height:64px;max-height:180px;overflow:auto;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;color:var(--muted);font:12px/1.5 ui-monospace,monospace}
+.app-prompt{display:block;width:100%;min-height:110px;resize:vertical;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px}
+.app-blueprint-preview{border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 12%,var(--panel)),var(--panel))}
+.app-preview-pages{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.app-blueprint-preview h3{margin:5px 0}
+@media(max-width:680px){.code-editor{min-height:280px;font-size:12px}.studio-editor-card .row{align-items:stretch}.studio-editor-card .row>*{max-width:100%}}
+
+
+/* Initial workspace module preview surfaces */
+.module-preview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}.module-preview-tile{min-height:105px;border:1px solid var(--line);border-radius:10px;padding:13px;background:color-mix(in srgb,var(--panel) 92%,transparent)}.module-preview-tile p{margin:8px 0 0}.module-draft{display:block;width:100%;min-height:130px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text)}
