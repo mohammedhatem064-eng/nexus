@@ -9,6 +9,7 @@ import { createGamingUI } from './gaming-ui.js';
 import { createAutomationUI } from './automations-ui.js';
 import { createOutbox } from './outbox.js';
 import { findMediaLink } from './media-links.js';
+import { renderDeveloperStudio, renderAppBuilder } from './superplatform.js';
 
 const outbox=createOutbox(localStorage);
 const key = 'nexus.workspace.v1';
@@ -367,7 +368,7 @@ function render() {
     },community.name));
   }
   rail.append(btn('+','',communityDialog,'Create community'),el('div','divider'));
-  for (const [p,icon,label] of [['chat','◈',t('chat')],['music','♫',t('music')],['inbox','▤',t('inbox')],['saved','☆',t('saved')],['people','♙',t('people')],['assistant','✦',t('assistant')],['moments','◷',t('moments')],['events','▦',t('events')],['os','▣',t('os')],['dna','⌁',t('dna')],['operations','◴',t('operations')],['drive','▱',t('drive')],['miniapps','◫',t('miniapps')],['gaming','♜',t('gaming')],['automations','↻',t('automations')],['outbox','⇧',t('outbox')],['notifications','♧',t('notifications')],['market','◇',t('market')],['studio','⌘',t('studio')],['build','▧',t('build')],['settings','⚙',t('settings')]]) {
+  for (const [p,icon,label] of [['chat','◈',t('chat')],['music','♫',t('music')],['inbox','▤',t('inbox')],['saved','☆',t('saved')],['people','♙',t('people')],['assistant','✦',t('assistant')],['moments','◷',t('moments')],['events','▦',t('events')],['os','▣',t('os')],['dna','⌁',t('dna')],['operations','◴',t('operations')],['drive','▱',t('drive')],['miniapps','◫',t('miniapps')],['gaming','♜',t('gaming')],['automations','↻',t('automations')],['outbox','⇧',t('outbox')],['notifications','♧',t('notifications')],['market','◇',t('market')],['studio','⌘',t('studio')],['appbuilder','▦',t('appbuilder')],['build','▧',t('build')],['settings','⚙',t('settings')]]) {
     const config=state.advanced?.config;
     if(config && ((['moments','events','music','inbox','people'].includes(p) && !config.modules.includes(p)) ||
       (p==='os' && (!config.modules.includes('workspaceOS') || config.flags.workspaceOS===false))))continue;
@@ -609,6 +610,8 @@ function toggleSaved(id) {
 function renderPanel(feed) {
   const panel=el('div','panel'); feed.append(panel); panel.append(el('h2','',page==='person'?selectedPerson:t(page)));
   if(page==='outbox'){renderOutbox(panel);return;}
+  if(page==='studio'){renderDeveloperStudio(panel,{language:state.language,notify:message=>{const n=el('p','sub',message);panel.prepend(n);}});return;}
+  if(page==='appbuilder'){renderAppBuilder(panel,{language:state.language,notify:message=>{const n=el('p','sub',message);panel.prepend(n);}});return;}
   if(page==='automations'){automationUI.panel(panel);return;}
   if(page==='gaming'){gamingUI.panel(panel);return;}
   if(page==='miniapps'){miniUI.panel(panel);return;}
@@ -779,7 +782,7 @@ function renderPanel(feed) {
       card.append(btn('Import configuration','tool',()=>file.click()),file,error);
       panel.append(card);
     }
-  } else if(page==='studio') {
+  } else if(page==='studio-legacy') {
     const card=el('div','card'); card.append(el('h3','',ui('Workspace modules')),el('p','sub',ui('Local edition modules and their current status.')));
     for(const [name,status] of [['Messaging','Available'],['Theme packages','Available'],['Plugin runtime','Planned'],['External connectors','Planned']]) {
       const row=el('div','member');row.append(el('strong','',ui(name)),el('span','pill',ui(status)));card.append(row);
