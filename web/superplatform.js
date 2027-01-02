@@ -13,7 +13,7 @@ const blueprints = [
 ];
 function readProjects(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');}catch{return {};}}
 function writeProjects(value){localStorage.setItem(STORAGE_KEY,JSON.stringify(value));}
-function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function node(tag,cls,...children){const n=document.createElement(tag);if(cls)n.className=cls;for(const child of children){if(child===undefined||child===null)continue;if(child instanceof Node)n.append(child);else n.append(document.createTextNode(String(child)));}return n;}
 function action(label,cls,fn){const b=node('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;}
 function download(name,content,type='text/plain'){const url=URL.createObjectURL(new Blob([content],{type}));const a=node('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function card(title,description){const c=node('section','card');c.append(node('h3','',title),node('p','sub',description));return c;}
@@ -70,7 +70,7 @@ export function renderAppBuilder(root,{language='en',notify=()=>{}}={}){
   const preview=node('div','app-blueprint-preview');
   const renderPreview=()=>{const blueprint=blueprints.find(x=>x.id===select.value)||blueprints[0];preview.replaceChildren();preview.append(node('div','eyebrow',tr('LIVE BLUEPRINT PREVIEW','معاينة المخطط')),node('h3','',name.value||tr('Untitled app','تطبيق بدون اسم')),node('p','sub',tr(blueprint.description,blueprint.description)),node('div','app-preview-pages',...blueprint.pages.map(p=>node('span','pill',p))),node('h4','',tr('Included capabilities','الإمكانيات المقترحة')));for(const f of blueprint.features)preview.append(node('div','member','✓  '+f));};
   const spec=()=>{const b=blueprints.find(x=>x.id===select.value)||blueprints[0];return {schemaVersion:1,name:name.value.trim()||'Untitled app',description:prompt.value.trim(),blueprint:b.id,pages:b.pages,features:b.features,createdAt:new Date().toISOString(),status:'draft',notes:['Original NEXUS implementation; not a copy of third-party source code.','Review authentication, authorization, privacy and data retention before publishing.']};};
-  const save=action(tr('Save blueprint','حفظ المخطط'),'primary',()=>{const s=spec(),id='app-'+Date.now();projects[id]={id,name:s.name,kind:'app-blueprint',spec:s,updatedAt:s.createdAt};writeProjects(projects);notify(tr('Blueprint saved locally.','تم حفظ المخطط محليًا.'));});
+  const save=action(tr('Save blueprint','حفظ المخطط'),'primary',()=>{const s=spec();specs.unshift(s);localStorage.setItem('nexus.appbuilder.specs.v1',JSON.stringify(specs.slice(0,50)));notify(tr('Blueprint saved locally.','تم حفظ المخطط محليًا.'));});
   const exportButton=action(tr('Export app specification','تصدير مواصفات التطبيق'),'tool',()=>download('nexus-app-spec.json',JSON.stringify(spec(),null,2),'application/json'));
   select.addEventListener('change',renderPreview);name.addEventListener('input',renderPreview);
   form.append(node('label','field',tr('App name','اسم التطبيق')),name,node('label','field',tr('Starting blueprint','القالب الأساسي')),select,node('label','field',tr('What should this app do?','ماذا يجب أن يفعل التطبيق؟')),prompt,preview,node('div','row'));
