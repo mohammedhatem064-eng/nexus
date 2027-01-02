@@ -69,3 +69,14 @@ This plan describes original NEXUS implementations of familiar product patterns.
 ## Current release blockers to resolve before public deployment
 
 The repository's current release notes describe an evaluation build with shared-operator authentication rather than individual user accounts and private membership enforcement. The app-builder and code-runner must not be exposed as unrestricted public services until identity, authorization, isolation, quotas, abuse controls and audit logging are implemented and tested.
+
+
+## Implemented first web increment
+
+The current feature branch now includes a first working web slice:
+- A Python/C# browser editor with starter files, multiple local projects, file naming, local persistence, and source/specification export.
+- A visible runtime safety boundary: the Run control explains that execution is unavailable until isolated Python/.NET sandboxes are deployed. No user code is evaluated by the NEXUS server.
+- An App Builder with six starting blueprints, a live structural preview, a natural-language requirements field, locally saved drafts, and JSON specification export.
+- New navigation entries for Developer Studio and App Builder.
+
+This is an implemented UI and local-project workflow, not a production IDE or AI code generator yet. There is no compiler, terminal, package manager, remote project sync, app code generation, publishing pipeline, or third-party service integration in this increment. The editor and saved blueprints use browser localStorage on the current browser profile.
